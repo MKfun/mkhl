@@ -10,10 +10,10 @@
 #include <tier1/strtools.h>
 #include "hud.h"
 #include "cl_util.h"
+#include "tier0/platform.h"
 #include "hud/chat.h"
 #include "gameui/gameui_viewport.h"
 #include "sdl_rt.h"
-#include "rocketsystem.h"
 
 ConVar rocket_hud_chat_idle_opacity("rocket_hud_chat_idle_opacity", "0.2", 0, "The Opacity of the Chat while it is not active");
 ConVar rocket_hud_chat_active_opacity("rocket_hud_chat_active_opacity", "0.7", 0, "The Opacity of the Chat while typing/new message");
@@ -85,7 +85,8 @@ void UnloadRkChat()
 
 	if (pChat.m_bGrabbingInput)
 	{
-		RocketUIImpl::m_Instance.DenyInputToGame(false, "Hud_Chat");
+		RocketUI()->SetInputContext(nullptr);
+		RocketUI()->DenyInputToGame(false, "Hud_Chat");
 		pChat.m_bGrabbingInput = false;
 	}
 
@@ -110,7 +111,7 @@ void LoadRkChat()
 		return;
 	}
 
-	pChat.m_pInstance = RocketUIImpl::m_Instance.LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_chat.rml", &chatDocReloadFuncs);
+	pChat.m_pInstance = RocketUI()->LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_chat.rml", &chatDocReloadFuncs);
 
 	if (!pChat.m_pInstance)
 	{
@@ -162,6 +163,9 @@ RkHudChat::~RkHudChat() noexcept
 
 void RkHudChat::LevelInit()
 {
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
 	LoadRkChat();
 }
 
@@ -170,7 +174,8 @@ void RkHudChat::LevelShutdown()
 	m_iMode = MM_NONE;
 	if (m_bGrabbingInput)
 	{
-		RocketUIImpl::m_Instance.DenyInputToGame(false, "Hud_Chat");
+		RocketUI()->SetInputContext(nullptr);
+		RocketUI()->DenyInputToGame(false, "Hud_Chat");
 		m_bGrabbingInput = false;
 	}
 	UnloadRkChat();
@@ -217,7 +222,7 @@ void RkHudChat::Update()
 	if (!m_pInstance)
 		return;
 
-	float curtime = (float)RocketSystem::m_Instance.GetElapsedTime();
+	float curtime = (float)Plat_FloatTime();
 
 	Rml::Dictionary params;
 	params["curtime"] = curtime;
@@ -237,7 +242,8 @@ void RkHudChat::StartMessageMode(int mode)
 
 	if (!m_bGrabbingInput)
 	{
-		RocketUIImpl::m_Instance.DenyInputToGame(true, "Hud_Chat");
+		RocketUI()->SetInputContext(RocketUI()->AccessHudContext());
+		RocketUI()->DenyInputToGame(true, "Hud_Chat");
 		m_bGrabbingInput = true;
 	}
 
@@ -285,7 +291,8 @@ void RkHudChat::StopMessageMode()
 
 	if (m_bGrabbingInput)
 	{
-		RocketUIImpl::m_Instance.DenyInputToGame(false, "Hud_Chat");
+		RocketUI()->SetInputContext(nullptr);
+		RocketUI()->DenyInputToGame(false, "Hud_Chat");
 		m_bGrabbingInput = false;
 	}
 	// HACKHACK: theres a conflict between vgui2 and rmlui sooo
@@ -341,7 +348,7 @@ void RkHudChat::AddChatString(const char *username, const char *message, Message
 
 	float curtime = gHUD.m_flTime;
 	if (curtime <= 0.0f)
-		curtime = (float)RocketSystem::m_Instance.GetElapsedTime();
+		curtime = (float)Plat_FloatTime();
 	chatLine->SetAttribute("data-time", std::to_string(curtime));
 
 	char cleanUser[256] = {0};

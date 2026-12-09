@@ -7,7 +7,7 @@
 
 #include <convar.h>
 #include "hud.h"
-#include "rocketsystem.h"
+#include "tier0/platform.h"
 
 ConVar rocket_hud_damage_hold_time("rocket_hud_damage_hold_time", "0.35", FCVAR_ARCHIVE, "Time in seconds before HP damage bar starts draining");
 ConVar rocket_hud_damage_drain_speed("rocket_hud_damage_drain_speed", "4.0", FCVAR_ARCHIVE, "Speed factor for HP damage bar draining");
@@ -30,7 +30,7 @@ void UnloadRkInfoBar()
     }
 
 
-    Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+    Rml::Context *hudCtx = RocketUI()->AccessHudContext();
     if( hudCtx )
     {
         hudCtx->RemoveDataModel("infobar_model");
@@ -55,7 +55,7 @@ void LoadRkInfoBar()
 
     RkHudInfoBar &pInfoBar = RkHudInfoBar::m_Instance;
 
-    Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+    Rml::Context *hudCtx = RocketUI()->AccessHudContext();
     if( !hudCtx )
     {
         Error("Couldn't access hudctx!\n");
@@ -93,7 +93,7 @@ void LoadRkInfoBar()
 
 	pInfoBar.m_dataModel = constructor.GetModelHandle();
 
-	pInfoBar.m_pInstance = RocketUIImpl::m_Instance.LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_infobar.rml", &docReloadFuncs);
+	pInfoBar.m_pInstance = RocketUI()->LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_infobar.rml", &docReloadFuncs);
 
 	if (!pInfoBar.m_pInstance)
 	{
@@ -129,6 +129,9 @@ void RkHudInfoBar::DispatchKillAnimation()
 }
 void RkHudInfoBar::LevelInit()
 {
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
     m_flLastTime = 0.0f;
 
     void LoadRkInfoBar();
@@ -159,7 +162,7 @@ void RkHudInfoBar::ShowPanel(bool bShow, bool force)
         float curtime = gHUD.m_flTime;
         if (curtime <= 0.0f)
         {
-            curtime = (float)RocketSystem::m_Instance.GetElapsedTime();
+            curtime = (float)Plat_FloatTime();
         }
 
         float dt = gHUD.m_flTimeDelta;
@@ -238,7 +241,7 @@ void RkHudInfoBar::UpdateHealth(int new_hp)
             float curtime = gHUD.m_flTime;
             if (curtime <= 0.0f)
             {
-                curtime = (float)RocketSystem::m_Instance.GetElapsedTime();
+                curtime = (float)Plat_FloatTime();
             }
 
             Rml::Dictionary params;

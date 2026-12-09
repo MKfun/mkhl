@@ -11,10 +11,120 @@
 #include <convar.h>
 #include "console.h"
 #include "client_vgui.h"
+#include "cl_dll.h"
+#include "engfuncs.h"
+#include "hud.h"
+#include "luamanager.h"
+#include "sdl_rt.h"
+#include "rocket_interface.h"
 #include "vgui/client_viewport.h"
 #include "gameui/gameui_viewport.h"
 
 EXPOSE_SINGLE_INTERFACE(CClientVGUI, IClientVGUI, ICLIENTVGUI_NAME);
+
+IRocketUI *g_pRocketUI = nullptr;
+static CSysModule *s_hRocketUI = nullptr;
+
+extern lua_State *gLuaState;
+
+static void RocketClient_Cursor(bool visible, void *user)
+{
+	(void)user;
+
+	if (gEngfuncs.pfnSetMouseEnable)
+		gEngfuncs.pfnSetMouseEnable(!visible);
+
+	if (GetSDL() && GetSDL()->SetRelativeMouseMode)
+		GetSDL()->SetRelativeMouseMode(visible ? SDL_FALSE : SDL_TRUE);
+}
+
+static bool LoadRocketUI(CreateInterfaceFn *pFactories, int iNumFactories)
+{
+	if (g_pRocketUI)
+		return true;
+
+	const char *candidates[3] = {nullptr, nullptr, nullptr};
+	char localPath[MAX_PATH];
+
+	// Prefer the current game/mod directory; GetLocalPath works for both
+	// dedicated and SteamPipe layouts.
+	if (g_pFullFileSystem &&
+	    g_pFullFileSystem->GetLocalPath("cl_dlls/rocketui" DLL_EXT_STRING, localPath, sizeof(localPath)))
+		candidates[0] = localPath;
+
+#ifdef PLATFORM_WINDOWS
+	candidates[1] = "cl_dlls/rocketui" DLL_EXT_STRING;
+#else
+	candidates[1] = "valve/cl_dlls/rocketui" DLL_EXT_STRING;
+#endif
+	candidates[2] = "rocketui" DLL_EXT_STRING;
+
+	for (const char *path : candidates)
+	{
+		if (!path)
+			continue;
+		s_hRocketUI = Sys_LoadModule(path);
+		if (s_hRocketUI)
+			break;
+	}
+
+	if (!s_hRocketUI)
+	{
+		Warning("RocketUI: failed to load rocketui module\n");
+		return false;
+	}
+
+	CreateInterfaceFn factory = Sys_GetFactory(s_hRocketUI);
+	if (!factory)
+	{
+		Warning("RocketUI: Sys_GetFactory failed\n");
+		Sys_UnloadModule(s_hRocketUI);
+		s_hRocketUI = nullptr;
+		return false;
+	}
+
+	g_pRocketUI = static_cast<IRocketUI *>(factory(ROCKETUI_INTERFACE_VERSION, nullptr));
+	if (!g_pRocketUI)
+	{
+		Warning("RocketUI: interface %s not found\n", ROCKETUI_INTERFACE_VERSION);
+		Sys_UnloadModule(s_hRocketUI);
+		s_hRocketUI = nullptr;
+		return false;
+	}
+
+	int major = 0, minor = 0;
+	g_pRocketUI->GetInterfaceVersion(major, minor);
+	Msg("RocketUI: loaded interface %d.%d\n", major, minor);
+
+	RocketUIInit_t init = {};
+	init.structSize = sizeof(init);
+	init.factories = pFactories;
+	init.factoryCount = iNumFactories;
+	init.engineFuncs = EngFuncs_GetOriginal();
+	init.gameDir = gEngfuncs.pfnGetGameDirectory();
+
+	SCREENINFO scrinfo;
+	scrinfo.iSize = sizeof(scrinfo);
+	gEngfuncs.pfnGetScreenInfo(&scrinfo);
+	init.screenWidth = scrinfo.iWidth;
+	init.screenHeight = scrinfo.iHeight;
+
+	if (!g_pRocketUI->Init(&init))
+	{
+		Warning("RocketUI: Init failed\n");
+		g_pRocketUI = nullptr;
+		Sys_UnloadModule(s_hRocketUI);
+		s_hRocketUI = nullptr;
+		return false;
+	}
+
+	g_pRocketUI->SetCursorCallback(&RocketClient_Cursor, nullptr);
+
+	gLuaState = static_cast<lua_State *>(g_pRocketUI->GetLuaState());
+	CLuaManager::initLua(gLuaState);
+
+	return true;
+}
 
 namespace vgui2
 {
@@ -44,6 +154,15 @@ void CClientVGUI::Initialize(CreateInterfaceFn *pFactories, int iNumFactories)
 
 	// Add language files
 	g_pVGuiLocalize->AddFile(g_pFullFileSystem, VGUI2_ROOT_DIR "resource/language/bugfixedhl_%language%.txt");
+
+	// rocketui is initialised here: IClientVGUI::Initialize() provides the
+	// factory list, and gEngfuncs already contains the original engine table.
+	if (LoadRocketUI(pFactories, iNumFactories))
+		gHUD.InitRocketHudElements();
+
+	// Keep client Lua scripts working even if rocketui could not be loaded.
+	if (!gLuaState)
+		CLuaManager::initLua(gLuaState);
 
 	new CClientViewport();
 	new CGameUIViewport();

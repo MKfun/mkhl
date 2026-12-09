@@ -140,6 +140,9 @@ public:
 	~CHud();
 	void Init(void);
 	void VidInit(void);
+	// Loads RML documents for the registered rocket HUD elements. Safe to call
+	// again after rocketui becomes available if it was not ready during Init().
+	void InitRocketHudElements(void);
 	void Frame(double time);
 	void Shutdown();
 	void ApplyViewportSchemeSettings(vgui2::IScheme *pScheme);

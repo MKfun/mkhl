@@ -493,6 +493,7 @@ add_auto_deploy( client PublishPathClient.txt )
 bhl_version_info( client "client.dll" "BugfixedHL-Rebased Client" )
 target_include_directories( client PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/src/game/client
+	${CMAKE_CURRENT_SOURCE_DIR}/src/rocketui
 	${GAME_COMMON_INCLUDE_PATHS}
 	${SOURCE_SDK_INCLUDE_PATHS}
 	${UPDATER_INCLUDE_PATHS}
@@ -571,6 +572,10 @@ if (MSVC)
 else()
 	set( CLIENT_COMPILE_FLAGS "")
 endif()
+if( NOT WIN32 )
+	# Find the shared RmlUi runtime next to the deployed client.
+	set( CLIENT_LINK_FLAGS "-Wl,-rpath,\$ORIGIN" )
+endif()
 set_target_properties( client PROPERTIES
 	COMPILE_FLAGS "${CLIENT_COMPILE_FLAGS}"
 	LINK_FLAGS "${GAME_LINKER_FLAGS} ${CLIENT_LINK_FLAGS}"
@@ -578,6 +583,55 @@ set_target_properties( client PROPERTIES
 
 # Remove "lib" prefix
 set_target_properties( client PROPERTIES PREFIX "" )
+
+create_source_groups( "${CMAKE_SOURCE_DIR}" )
+clear_sources()
+
+#-----------------------------------------------------------------
+# GameUI library (ported from the regameui branch)
+#-----------------------------------------------------------------
+add_subdirectory( src/regameui )
+preprocess_sources()
+add_library( gameui SHARED ${PREP_SRCS} )
+check_winxp_support( gameui )
+add_auto_deploy( gameui PublishPathClient.txt )
+
+target_include_directories( gameui PRIVATE
+	${CMAKE_CURRENT_SOURCE_DIR}/src/game/client
+	${CMAKE_CURRENT_SOURCE_DIR}/src/rocketui
+	${GAME_COMMON_INCLUDE_PATHS}
+	${SOURCE_SDK_INCLUDE_PATHS}
+	${UPDATER_INCLUDE_PATHS}
+	${CMAKE_CURRENT_SOURCE_DIR}/external/RmlUi/Include
+)
+
+target_compile_definitions( gameui PRIVATE
+	GAMEUI_EXPORTS
+	NO_STEAM
+	VERSION_SAFE_STEAM_API_INTERFACES
+	${SOURCE_SDK_DEFINES}
+	${UPDATER_DEFINES}
+)
+
+target_link_libraries( gameui
+	rmlui_core
+	rmlui_debugger
+	rmlui_lua
+	${SOURCE_SDK_LIBS}
+	LuaJIT::LuaJIT
+	SDL2
+	Threads::Threads
+)
+
+set( GAMEUI_LINK_FLAGS "" )
+if( NOT WIN32 )
+	set( GAMEUI_LINK_FLAGS "-Wl,-rpath,\$ORIGIN" )
+endif()
+set_target_properties( gameui PROPERTIES
+	LINK_FLAGS "${GAME_LINKER_FLAGS} ${GAMEUI_LINK_FLAGS}"
+	PREFIX ""
+	OUTPUT_NAME "gameui"
+)
 
 create_source_groups( "${CMAKE_SOURCE_DIR}" )
 clear_sources()
@@ -753,3 +807,127 @@ set_target_properties( demoplayer PROPERTIES
 create_source_groups( "${CMAKE_SOURCE_DIR}" )
 clear_sources()
 
+#-----------------------------------------------------------------
+# RocketUI library
+#-----------------------------------------------------------------
+# Add in the shared sources
+add_sources( "${GAME_COMMON_SRCS}" )
+
+# Add in the library headers
+add_sources( "${SDL2_INCLUDE_FILES}" )
+
+# Add in the sources
+add_subdirectory( src/rocketui )
+
+preprocess_sources()
+add_library( rocketui SHARED ${PREP_SRCS})
+check_winxp_support( rocketui )
+add_auto_deploy( rocketui PublishPathClient.txt )
+
+# RmlUi is a shared runtime now: deploy it next to the game modules.
+if ( AUTO_DEPLOY )
+	if ( WIN32 )
+		add_custom_command( TARGET rocketui POST_BUILD
+			COMMAND ${CMAKE_SOURCE_DIR}/scripts/DeployLibs.bat "${CMAKE_BINARY_DIR}\\PublishPathClient.txt"
+				"$<TARGET_FILE:rmlui_core>" "$<TARGET_FILE:rmlui_debugger>" "$<TARGET_FILE:rmlui_lua>"
+		)
+	else()
+		add_custom_command( TARGET rocketui POST_BUILD
+			COMMAND ${CMAKE_SOURCE_DIR}/scripts/DeployLibs.sh "${CMAKE_BINARY_DIR}/PublishPathClient.txt"
+				"$<TARGET_FILE:rmlui_core>" "$<TARGET_FILE:rmlui_debugger>" "$<TARGET_FILE:rmlui_lua>"
+		)
+	endif()
+endif()
+target_include_directories( rocketui PRIVATE
+	${CMAKE_CURRENT_SOURCE_DIR}/src/rocketui
+	${CMAKE_CURRENT_SOURCE_DIR}/src/game/client
+	${GAME_COMMON_INCLUDE_PATHS}
+	${SOURCE_SDK_INCLUDE_PATHS}
+	${UPDATER_INCLUDE_PATHS}
+	${CMAKE_CURRENT_SOURCE_DIR}/external/RmlUi/Include
+)
+if (WITH_LIBBT_CLIENT AND NOT WIN32)
+	list(APPEND GAME_COMMON_DEFINES USE_LIBBT)
+endif()
+
+target_compile_definitions( rocketui PRIVATE
+	${GAME_COMMON_DEFINES}
+	${SOURCE_SDK_DEFINES}
+	${UPDATER_DEFINES}
+	VERSION_SAFE_STEAM_API_INTERFACES
+	CLIENT_DLL
+	INCLUDE_ROCKETUI
+)
+
+if( NOT WIN32 )
+	target_compile_options( rocketui PRIVATE -fvisibility=hidden )
+endif()
+
+# Dependencies
+
+if( WIN32 )
+	# DInput for direct mouse input
+	find_package( DInput REQUIRED )
+	find_package( DXGUID REQUIRED )
+
+	set( CLIENT_PLAT_LIBS
+		wsock32
+		psapi
+		DInput
+		DXGUID
+		Dbghelp
+		stackwalker
+		opengl32
+    )
+
+	target_include_directories( rocketui PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/external/SDL2/include
+	)
+else()
+	# Only link with SDL2 on Linux. Windows will conditionally link in runtime.
+	set( CLIENT_PLAT_LIBS
+		dl
+		SDL2
+		GL
+
+	)
+if (WITH_LIBBT_CLIENT)
+list(APPEND CLIENT_PLAT_LIBS backtrace)
+endif()
+endif()
+
+# Link with dependencies
+target_link_libraries( rocketui
+	rmlui_core
+	rmlui_debugger
+	rmlui_lua
+	${GAME_COMMON_LIBS}
+	${SOURCE_SDK_LIBS}
+	${UPDATER_LIBS}
+	glad
+	pcre
+	semver
+	nlohmann_json
+	LuaJIT::LuaJIT
+	${CLIENT_PLAT_LIBS}
+	Threads::Threads
+)
+# Linker flags
+set( ROCKETUI_LINK_FLAGS "")
+if (MSVC)
+	set( ROCKETUI_COMPILE_FLAGS "/permissive")
+else()
+	set( ROCKETUI_COMPILE_FLAGS "")
+endif()
+if( NOT WIN32 )
+	set( ROCKETUI_LINK_FLAGS "-Wl,-rpath,\$ORIGIN" )
+endif()
+set_target_properties( rocketui PROPERTIES
+	COMPILE_FLAGS "${ROCKETUI_COMPILE_FLAGS}"
+	LINK_FLAGS "${GAME_LINKER_FLAGS} ${ROCKETUI_LINK_FLAGS}"
+	PREFIX ""
+	OUTPUT_NAME "rocketui"
+)
+
+create_source_groups( "${CMAKE_SOURCE_DIR}" )
+clear_sources()

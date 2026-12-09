@@ -52,7 +52,7 @@
 #include "luamanager.h"
 
 CHud gHUD;
-#include "rmlui/rocketuiimpl.h"
+#include "rocket_interface.h"
 #include "rmlui/rkhud_infopanel.h"
 
 extern lua_State *gLuaState;
@@ -282,7 +282,8 @@ int CL_DLLEXPORT Initialize(cl_enginefunc_t *pEnginefuncs, int iVersion)
 	//
 	// CL_LoadParticleMan();
 
-	CLuaManager::initLua(gLuaState);
+	// CLuaManager is initialised by CClientVGUI::Initialize(), after rocketui
+	// has created the shared Lua state.
 	return 1;
 }
 
@@ -345,8 +346,12 @@ redraw the HUD.
 
 int CL_DLLEXPORT HUD_Redraw(float time, int intermission)
 {
-    RocketUIImpl::m_Instance.RunFrame(time);
-    RocketUIImpl::m_Instance.RenderMenuFrame();
+    if (RocketUI())
+    {
+        RocketUI()->RunFrame(time);
+        // The menu context is rendered by the GameUI module, which owns the
+        // RML main menu documents and its own VGUI paint hook.
+    }
 	//	RecClHudRedraw(time, intermission);
     gHUD.Redraw(time, intermission);
 	return 1;
@@ -405,7 +410,8 @@ void CL_DLLEXPORT HUD_Frame(double time)
 	EngFuncs_UpdateHooks();
 	gHUD.Frame(time);
 	GetClientVoiceMgr()->Frame(time);
-    RocketUIImpl::m_Instance.RunFrame(time);
+    if (RocketUI())
+        RocketUI()->RunFrame(time);
 }
 
 /*
@@ -466,6 +472,10 @@ void CL_DLLEXPORT HUD_Shutdown(void)
 	CClientOpenGL::Get().Shutdown();
 	CEnginePatches::Get().Shutdown();
 	console::HudPostShutdown();
+	// Decrements rocketui's refcount after the HUD has released its documents.
+	// The module stays mapped so GameUI can still own a reference.
+	if (RocketUI())
+		RocketUI()->Shutdown();
 
 #if defined(PLATFORM_WINDOWS) && defined(_DEBUG)
 	void Win_ValidateHeap(const std::function<void(const char *)> &logfn);

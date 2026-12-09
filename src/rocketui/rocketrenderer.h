@@ -19,6 +19,7 @@ private:
     int         m_width;
     int         m_height;
     bool        m_transformEnabled;
+    bool        m_bGLReady = false;
 
     // Filters & Layers state
     Rml::UniquePtr<Gfx::ProgramData> program_data;
@@ -74,6 +75,10 @@ public:
     {
         m_glContext = context;
     }
+
+    // Loads GLAD on first use. Must be called while a GL context is current,
+    // before any other RocketRender GL call.
+    bool EnsureGL();
 
 private:
     void BlitLayerToPostprocessPrimary(Rml::LayerHandle layer_handle);

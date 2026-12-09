@@ -1,12 +1,5 @@
 add_sources(
-    rocketsystem.h
-    rocketsystem.cpp
-    rocketfilesystem.h
-    rocketfilesystem.cpp
-    rocketuiimpl.cpp
-    rocketuiimpl.h
-    rocketrenderer.cpp
-    rocketrenderer.h
+    rocketui_client.cpp
 
     # HUD Elems
     rkhud_infopanel.cpp

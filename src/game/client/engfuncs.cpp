@@ -19,6 +19,11 @@ void EngFuncs_Init(cl_enginefunc_t *pEngfuncs)
 	gEngfuncs = s_OrigEngfuncs;
 }
 
+const cl_enginefunc_t *EngFuncs_GetOriginal()
+{
+	return &s_OrigEngfuncs;
+}
+
 void EngFuncs_UpdateHooks()
 {
 	bool bRendererHook = hud_client_renderer.GetBool();

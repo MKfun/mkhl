@@ -4,8 +4,16 @@
 #include <string.h>
 #include <math.h>
 #include <map>
-#include "client_steam_context.h"
+#include <vector>
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
+#include "rocket_steam.h"
+#include "rocket_sdl.h"
+#include "tier0/dbg.h"
 #include "tier0/platform.h"
+#include <steam/steam_api.h>
 
 #pragma push_macro("Assert")
 #undef Assert
@@ -495,24 +503,26 @@ static std::map<uint64, SteamAvatarEntry> s_steamAvatarCache;
 
 static void UpdatePendingSteamAvatars()
 {
-    if (!ClientSteamContext().SteamFriends() || !ClientSteamContext().SteamUtils())
-        return;
+	ISteamFriends *pFriends = RocketUI_SteamFriends();
+	ISteamUtils *pUtils = RocketUI_SteamUtils();
+	if (!pFriends || !pUtils)
+		return;
 
-    for (std::map<uint64, SteamAvatarEntry>::iterator it = s_steamAvatarCache.begin(); it != s_steamAvatarCache.end(); ++it)
-    {
-        if (it->second.isDefault && it->first != 0)
-        {
-            CSteamID steamID(it->first);
-            int iAvatar = ClientSteamContext().SteamFriends()->GetMediumFriendAvatar(steamID);
-            if (iAvatar > 0)
-            {
-                uint32 wide = 0, tall = 0;
-                if (ClientSteamContext().SteamUtils()->GetImageSize(iAvatar, &wide, &tall) && wide > 0 && tall > 0)
-                {
-                    int bufSize = wide * tall * 4;
-                    unsigned char *rgbDest = new unsigned char[bufSize];
-                    if (ClientSteamContext().SteamUtils()->GetImageRGBA(iAvatar, rgbDest, bufSize))
-                    {
+	for (std::map<uint64, SteamAvatarEntry>::iterator it = s_steamAvatarCache.begin(); it != s_steamAvatarCache.end(); ++it)
+	{
+		if (it->second.isDefault && it->first != 0)
+		{
+			CSteamID steamID(it->first);
+			int iAvatar = pFriends->GetMediumFriendAvatar(steamID);
+			if (iAvatar > 0)
+			{
+				uint32 wide = 0, tall = 0;
+				if (pUtils->GetImageSize(iAvatar, &wide, &tall) && wide > 0 && tall > 0)
+				{
+					int bufSize = wide * tall * 4;
+					unsigned char *rgbDest = new unsigned char[bufSize];
+					if (pUtils->GetImageRGBA(iAvatar, rgbDest, bufSize))
+					{
                         glBindTexture(GL_TEXTURE_2D, it->second.textureId);
                         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, wide, tall, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgbDest);
                         it->second.width = wide;
@@ -526,8 +536,37 @@ static void UpdatePendingSteamAvatars()
     }
 }
 
+bool RocketRender::EnsureGL()
+{
+    if (m_bGLReady)
+        return true;
+
+    GLADloadproc loader = nullptr;
+    if (GetSDL() && GetSDL()->IsGood() && GetSDL()->GL_GetProcAddress)
+        loader = reinterpret_cast<GLADloadproc>(GetSDL()->GL_GetProcAddress);
+
+#if defined(_WIN32)
+    m_bGLReady = loader ? gladLoadGLLoader(loader) : gladLoadGL();
+#else
+    m_bGLReady = loader && gladLoadGLLoader(loader);
+#endif
+
+    if (!m_bGLReady)
+        Warning("[RocketUI] glad: failed to load OpenGL\n");
+    else if (!GLAD_GL_VERSION_2_0)
+    {
+        Warning("[RocketUI] OpenGL 2.0 is not available, disabling RocketUI rendering\n");
+        m_bGLReady = false;
+    }
+
+    return m_bGLReady;
+}
+
 void RocketRender::PrepareGLState()
 {
+    if (!EnsureGL())
+        return;
+
     if (!program_data) {
         program_data = Rml::MakeUnique<Gfx::ProgramData>();
         Gfx::CreateShaders(*program_data);
@@ -665,18 +704,52 @@ void RocketRender::SetScissorRegion(Rml::Rectanglei region)
     SetScissor(region, true);
 }
 
-#pragma pack(1)
-struct TGAHeader {
-    char idLength, colourMapType, dataType;
-    short int colourMapOrigin, colourMapLength;
-    char colourMapDepth;
-    short int xOrigin, yOrigin, width, height;
-    char bitsPerPixel, imageDescriptor;
+namespace
+{
+// Texture creation can happen during layout/update, outside the Rml render
+// pass. Restore the previously bound texture so we don't disturb whatever the
+// engine or VGUI left bound.
+struct TextureBindingGuard
+{
+    GLint previous = 0;
+
+    TextureBindingGuard()
+    {
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+    }
+
+    ~TextureBindingGuard()
+    {
+        glBindTexture(GL_TEXTURE_2D, (GLuint)previous);
+    }
 };
-#pragma pack()
+
+// RmlUi feeds the renderer premultiplied colours and blends with
+// glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA). Image files and the Steam
+// avatar API give us straight alpha, so premultiply before uploading.
+// Font atlases and SVG textures are already premultiplied by RmlUi and must
+// not go through this.
+void PremultiplyAlpha(unsigned char* pixels, int width, int height)
+{
+    const size_t count = (size_t)width * (size_t)height;
+    for (size_t i = 0; i < count; ++i)
+    {
+        unsigned char* p = pixels + i * 4;
+        const unsigned int alpha = p[3];
+        if (alpha == 255)
+            continue;
+
+        p[0] = (unsigned char)((p[0] * alpha + 127) / 255);
+        p[1] = (unsigned char)((p[1] * alpha + 127) / 255);
+        p[2] = (unsigned char)((p[2] * alpha + 127) / 255);
+    }
+}
+} // namespace
 
 static Rml::TextureHandle LoadSteamAvatar(Rml::Vector2i& texture_dimensions, const Rml::String& source)
 {
+    TextureBindingGuard binding_guard;
+
     uint64 steamID64 = 0;
     if (source.size() > 14)
     {
@@ -692,25 +765,29 @@ static Rml::TextureHandle LoadSteamAvatar(Rml::Vector2i& texture_dimensions, con
     }
 
     int iAvatar = 0;
-    if (steamID64 != 0 && ClientSteamContext().SteamFriends() && ClientSteamContext().SteamUtils())
+    ISteamFriends *pFriends = RocketUI_SteamFriends();
+    ISteamUtils *pUtils = RocketUI_SteamUtils();
+    if (steamID64 != 0 && pFriends && pUtils)
     {
         CSteamID steamID(steamID64);
-        iAvatar = ClientSteamContext().SteamFriends()->GetMediumFriendAvatar(steamID);
+        iAvatar = pFriends->GetMediumFriendAvatar(steamID);
         if (iAvatar <= 0)
         {
-            ClientSteamContext().SteamFriends()->RequestUserInformation(steamID, false);
+            pFriends->RequestUserInformation(steamID, false);
         }
     }
 
     if (iAvatar > 0)
     {
         uint32 wide = 0, tall = 0;
-        if (ClientSteamContext().SteamUtils()->GetImageSize(iAvatar, &wide, &tall) && wide > 0 && tall > 0)
+        if (pUtils->GetImageSize(iAvatar, &wide, &tall) && wide > 0 && tall > 0)
         {
             int bufSize = wide * tall * 4;
             unsigned char *rgbDest = new unsigned char[bufSize];
-            if (ClientSteamContext().SteamUtils()->GetImageRGBA(iAvatar, rgbDest, bufSize))
+            if (pUtils->GetImageRGBA(iAvatar, rgbDest, bufSize))
             {
+                PremultiplyAlpha(rgbDest, (int)wide, (int)tall);
+
                 GLuint texId = (it != s_steamAvatarCache.end()) ? it->second.textureId : 0;
                 if (texId == 0)
                 {
@@ -786,65 +863,81 @@ static Rml::TextureHandle LoadSteamAvatar(Rml::Vector2i& texture_dimensions, con
 
 Rml::TextureHandle RocketRender::LoadTexture(Rml::Vector2i& texture_dimensions, const Rml::String& source)
 {
+    if (!EnsureGL())
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "[RocketUI] Cannot load texture '%s': OpenGL is not ready", source.c_str());
+        return 0;
+    }
+
     if (source.rfind("steamavatar://", 0) == 0)
     {
         return LoadSteamAvatar(texture_dimensions, source);
     }
 
     Rml::FileInterface* file_interface = Rml::GetFileInterface();
+    if (!file_interface)
+        return 0;
+
     Rml::FileHandle file_handle = file_interface->Open(source);
-    if (!file_handle) return false;
+    if (!file_handle)
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "[RocketUI] Could not open texture '%s'", source.c_str());
+        return 0;
+    }
 
     file_interface->Seek(file_handle, 0, SEEK_END);
     size_t buffer_size = file_interface->Tell(file_handle);
     file_interface->Seek(file_handle, 0, SEEK_SET);
 
-    if(buffer_size <= sizeof(TGAHeader)) {
+    if (buffer_size == 0)
+    {
         file_interface->Close(file_handle);
-        return false;
+        return 0;
     }
 
-    char* buffer = new char[buffer_size];
-    file_interface->Read(buffer, buffer_size, file_handle);
+    std::vector<unsigned char> buffer(buffer_size);
+    size_t bytes_read = file_interface->Read(buffer.data(), buffer_size, file_handle);
     file_interface->Close(file_handle);
 
-    TGAHeader header;
-    memcpy(&header, buffer, sizeof(TGAHeader));
-
-    int color_mode = header.bitsPerPixel / 8;
-    int image_size = header.width * header.height * 4;
-
-    if (header.dataType != 2 || color_mode < 3) {
-        delete[] buffer;
-        return false;
+    if (bytes_read != buffer_size)
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "[RocketUI] Short read while loading texture '%s'", source.c_str());
+        return 0;
     }
 
-    const char* image_src = buffer + sizeof(TGAHeader);
-    unsigned char* image_dest = new unsigned char[image_size];
-
-    for (long y = 0; y < header.height; y++) {
-        long read_index = y * header.width * color_mode;
-        long write_index = ((header.imageDescriptor & 32) != 0) ? read_index : (header.height - y - 1) * header.width * color_mode;
-        for (long x = 0; x < header.width; x++) {
-            image_dest[write_index] = image_src[read_index+2];
-            image_dest[write_index+1] = image_src[read_index+1];
-            image_dest[write_index+2] = image_src[read_index];
-            if (color_mode == 4) image_dest[write_index+3] = image_src[read_index+3];
-            else image_dest[write_index+3] = 255;
-            write_index += 4;
-            read_index += color_mode;
-        }
+    // Always decode into tightly packed RGBA. stb_image's default row order
+    // (top-to-bottom, no extra flip) matches the previous TGA loader.
+    int width = 0;
+    int height = 0;
+    int channels = 0;
+    stbi_uc* pixels = stbi_load_from_memory(buffer.data(), (int)buffer_size, &width, &height, &channels, 4);
+    if (!pixels)
+    {
+        const char* reason = stbi_failure_reason();
+        Rml::Log::Message(Rml::Log::LT_WARNING, "[RocketUI] Could not decode texture '%s': %s",
+            source.c_str(), reason ? reason : "unknown error");
+        return 0;
     }
-    texture_dimensions.x = header.width;
-    texture_dimensions.y = header.height;
-    Rml::TextureHandle result = GenerateTexture(Rml::Span<const Rml::byte>(image_dest, image_size), texture_dimensions);
-    delete[] image_dest;
-    delete [] buffer;
+
+    texture_dimensions.x = width;
+    texture_dimensions.y = height;
+
+    PremultiplyAlpha(pixels, width, height);
+
+    Rml::TextureHandle result = GenerateTexture(
+        Rml::Span<const Rml::byte>(pixels, (size_t)width * (size_t)height * 4), texture_dimensions);
+
+    stbi_image_free(pixels);
     return result;
 }
 
 Rml::TextureHandle RocketRender::GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i source_dimensions)
 {
+    if (!EnsureGL())
+        return 0;
+
+    TextureBindingGuard binding_guard;
+
     GLuint texture_id = 0;
     glGenTextures(1, &texture_id);
     if (texture_id == 0) return false;
@@ -860,6 +953,9 @@ Rml::TextureHandle RocketRender::GenerateTexture(Rml::Span<const Rml::byte> sour
 
 void RocketRender::ReleaseTexture(Rml::TextureHandle texture)
 {
+    if (!texture || !EnsureGL())
+        return;
+
     for (std::map<uint64, SteamAvatarEntry>::iterator it = s_steamAvatarCache.begin(); it != s_steamAvatarCache.end(); ++it)
     {
         if (it->second.textureId == (GLuint)texture)

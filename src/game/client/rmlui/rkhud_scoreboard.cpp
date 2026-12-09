@@ -45,7 +45,7 @@ void UnloadRkScoreboard()
 	if (!pScoreboard.m_pInstance)
 		return;
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (hudCtx)
 	{
 		hudCtx->RemoveDataModel("scoreboard_model");
@@ -68,7 +68,7 @@ void LoadRkScoreboard()
 
 	RkHudScoreboard &pScoreboard = RkHudScoreboard::m_Instance;
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (!hudCtx)
 	{
 		Error("Couldn't access hudctx!\n");
@@ -122,7 +122,7 @@ void LoadRkScoreboard()
 
 	pScoreboard.m_dataModel = constructor.GetModelHandle();
 
-	pScoreboard.m_pInstance = RocketUIImpl::m_Instance.LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_scoreboard.rml", &scoreboardDocReloadFuncs);
+	pScoreboard.m_pInstance = RocketUI()->LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_scoreboard.rml", &scoreboardDocReloadFuncs);
 
 	if (!pScoreboard.m_pInstance)
 	{
@@ -147,6 +147,9 @@ RkHudScoreboard::~RkHudScoreboard() noexcept
 
 void RkHudScoreboard::LevelInit()
 {
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
 	LoadRkScoreboard();
 }
 

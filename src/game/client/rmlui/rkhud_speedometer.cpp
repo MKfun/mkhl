@@ -15,7 +15,7 @@ void UnloadRkSpeedometer()
 	if (!pSpdMeter.m_pInstance)
 		return; // Not loaded, nothing to unload
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (hudCtx)
 	{
 		hudCtx->RemoveDataModel("speedometer_model");
@@ -40,7 +40,7 @@ void LoadRkSpeedometer()
 
 	RkHudSpeedometer &pSpdMeter = RkHudSpeedometer::m_Instance;
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (!hudCtx)
 	{
 		Error("Couldn't access hudctx!\n");
@@ -65,7 +65,7 @@ void LoadRkSpeedometer()
 
 	pSpdMeter.m_dataModel = constructor.GetModelHandle();
 
-	pSpdMeter.m_pInstance = RocketUIImpl::m_Instance.LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_speedometer.rml", &SpeedometerDocReloadFuncs);
+	pSpdMeter.m_pInstance = RocketUI()->LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_speedometer.rml", &SpeedometerDocReloadFuncs);
 
 	if (!pSpdMeter.m_pInstance)
 	{
@@ -90,6 +90,9 @@ RkHudSpeedometer::~RkHudSpeedometer() noexcept
 
 void RkHudSpeedometer::LevelInit()
 {
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
 	LoadRkSpeedometer();
 }
 

@@ -24,7 +24,7 @@
 #include "vgui/client_viewport.h"
 #include "results.h"
 #include "svc_messages.h"
-#include "rmlui/rocketuiimpl.h"
+#include "rocket_interface.h"
 #include "rmlui/rkhud_infopanel.h"
 #define MAX_LOGO_FRAMES 56
 
@@ -223,7 +223,8 @@ int CHud::Redraw(float flTime, int intermission)
 
 		SPR_DrawAdditive(i, x, y, NULL);
 	}
-    RocketUIImpl::m_Instance.RenderHUDFrame();
+    if (RocketUI())
+        RocketUI()->RenderHUDFrame();
     RkHudInfoBar::m_Instance.ShowPanel(true, true);
 	return 1;
 }

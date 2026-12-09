@@ -1,0 +1,19 @@
+add_sources(
+    rocketsystem.h
+    rocketsystem.cpp
+    rocketfilesystem.h
+    rocketfilesystem.cpp
+    rocket_engfuncs.h
+    rocket_engfuncs.cpp
+    rocket_sdl.cpp
+    rocket_sdl.h
+    rocket_steam.h
+    rocket_steam.cpp
+    rocketuiimpl.cpp
+    rocketuiimpl.h
+    rocketrenderer.cpp
+    rocketrenderer.h
+    rocket_interface.h
+    rocketkeys.h
+    stb_image.h
+)

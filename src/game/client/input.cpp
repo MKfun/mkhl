@@ -25,7 +25,7 @@
 #include "hud/health.h"
 #include "hud/menu.h"
 #include "hud/spectator.h"
-#include "rmlui/rocketuiimpl.h"
+#include "rocket_interface.h"
 #include "vgui/client_viewport.h"
 
 extern int g_iAlive;
@@ -437,7 +437,7 @@ int CL_DLLEXPORT HUD_Key_Event(int down, int keynum, const char *pszCurrentBindi
 
 	if (down && CHudMenu::Get()->OnKeyPressed(keynum))
 		return 0;
-    if (RocketUIImpl::m_Instance.HandleInputEvent(down, keynum, pszCurrentBinding))
+    if (RocketUI() && RocketUI()->HandleInputEvent(down, keynum, pszCurrentBinding))
         return 0;
     return 1;
 }

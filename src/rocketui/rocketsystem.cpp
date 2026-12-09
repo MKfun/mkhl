@@ -1,7 +1,7 @@
 #include "rocketsystem.h"
 
 #include "rocketuiimpl.h"
-#include "sdl_rt.h"
+#include "rocket_sdl.h"
 
 #include "tier0/platform.h"
 #include "tier2/tier2.h"

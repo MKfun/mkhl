@@ -17,7 +17,7 @@ void UnloadRkRoundTimer()
 	if (!pTimer.m_pInstance)
 		return; // Not loaded, nothing to unload
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (hudCtx)
 	{
 		hudCtx->RemoveDataModel("roundtimer_model");
@@ -42,7 +42,7 @@ void LoadRkRoundTimer()
 
 	RkHudRoundTimer &pTimer = RkHudRoundTimer::m_Instance;
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (!hudCtx)
 	{
 		Error("Couldn't access hudctx!\n");
@@ -67,7 +67,7 @@ void LoadRkRoundTimer()
 
 	pTimer.m_dataModel = constructor.GetModelHandle();
 
-	pTimer.m_pInstance = RocketUIImpl::m_Instance.LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_roundtimer.rml", &roundTimerDocReloadFuncs);
+	pTimer.m_pInstance = RocketUI()->LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_roundtimer.rml", &roundTimerDocReloadFuncs);
 
 	if (!pTimer.m_pInstance)
 	{
@@ -92,6 +92,9 @@ RkHudRoundTimer::~RkHudRoundTimer() noexcept
 
 void RkHudRoundTimer::LevelInit()
 {
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
 	LoadRkRoundTimer();
 }
 

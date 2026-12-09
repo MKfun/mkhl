@@ -11,19 +11,20 @@ extern cl_enginefunc_t gEngfuncs;
 
 void CLuaManager::initLua(lua_State *&state)
 {
-	if (state)
-		return;
-	// we call it once, but who knows,
-	// what goldsrc does under the hood? :)
-
-	state = luaL_newstate();
-
 	if (!state)
 	{
-		ConPrintf(ConColor::Red, "LuaJIT error.\n");
-		return;
+		state = luaL_newstate();
+
+		if (!state)
+		{
+			ConPrintf(ConColor::Red, "LuaJIT error.\n");
+			return;
+		}
+		luaL_openlibs(state);
 	}
-	luaL_openlibs(state);
+
+	// The state can be owned by rocketui (GameUI initialises it first).
+	// Always configure the package path, even if it already exists.
 
 	char gamedir[256] = {0};
 	const char *gameDirName = (gEngfuncs.pfnGetGameDirectory) ? gEngfuncs.pfnGetGameDirectory() : nullptr;
@@ -69,9 +70,9 @@ void CLuaManager::initLua(lua_State *&state)
 
 void CLuaManager::shutdownLua(lua_State *&state)
 {
-	if (state)
-		lua_close(state);
-	// else lua isn't loaded
+	// rocketui owns the state; it is closed when the module shuts down.
+	// Do not close it here, otherwise RmlUI outlives its Lua state.
+	state = nullptr;
 }
 
 void CLuaManager::loadFile(lua_State *&state, const char *relativePath, const char *pathID = "GAME")

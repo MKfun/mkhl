@@ -1,0 +1,12 @@
+{
+    "Auto_generated": "This file is auto-generated. Any extra tags or formatting will be lost",
+    "target_sets": [
+        {
+            "cmake_config": "Debug",
+            "directory": "/home/den4ik/mkhl/build/Desktop_Debug",
+            "loaded_via_cmake": true,
+            "name": "BugfixedHL@/home/den4ik/mkhl/build/Desktop_Debug - [Debug]",
+            "targets": null
+        }
+    ]
+}

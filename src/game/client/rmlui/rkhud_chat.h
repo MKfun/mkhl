@@ -2,7 +2,7 @@
 #define RKHUD_CHAT_H
 
 #include "rmlui/rkhud_elem_interface.h"
-#include <rmlui/rocketuiimpl.h>
+#include "rocket_interface.h"
 
 #pragma push_macro("Assert")
 #undef Assert

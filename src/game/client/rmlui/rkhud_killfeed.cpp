@@ -110,7 +110,7 @@ void UnloadRkKillFeed()
 		return; // Not loaded, nothing to unload
 
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (hudCtx)
 	{
 		hudCtx->RemoveDataModel("killfeed_model");
@@ -137,7 +137,7 @@ void LoadRkKillFeed()
 	// 	return;
 	// }
 
-	Rml::Context *hudCtx = RocketUIImpl::m_Instance.AccessHudContext();
+	Rml::Context *hudCtx = RocketUI()->AccessHudContext();
 	if (!hudCtx)
 	{
 		Error("Couldn't access hudctx!\n");
@@ -189,7 +189,7 @@ void LoadRkKillFeed()
 	pKillFeed.m_dataModel = constructor.GetModelHandle();
 
 	// Load document from file.
-	pKillFeed.m_pInstance = RocketUIImpl::m_Instance.LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_killfeed.rml", &kfDocReload);
+	pKillFeed.m_pInstance = RocketUI()->LoadDocumentFileIntoHud("body", "GAME", "rocketui/hud_killfeed.rml", &kfDocReload);
 
 	if (!pKillFeed.m_pInstance)
 	{
@@ -216,6 +216,9 @@ RkHudKillfeed::~RkHudKillfeed() noexcept
 
 void RkHudKillfeed::LevelInit()
 {
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
 	LoadRkKillFeed();
 }
 

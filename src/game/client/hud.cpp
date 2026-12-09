@@ -40,7 +40,7 @@
 #include "hud_renderer.h"
 #pragma push_macro("Assert")
 #undef Assert
-#include "rmlui/rocketuiimpl.h"
+#include "rocket_interface.h"
 #pragma pop_macro("Assert")
 #include "demo.h"
 #include "demo_api.h"
@@ -284,13 +284,20 @@ void LoadRkInfoBar();
 void LoadRkRoundTimer();
 void LoadRkKillFeed();
 // This is called every time the DLL is loaded
+void CHud::InitRocketHudElements(void)
+{
+	if (!RocketUI() || !RocketUI()->IsInitialized())
+		return;
+
+	for (CRocketHudElem *i : m_rkHudList)
+		i->LevelInit();
+}
+
 void CHud::Init(void)
 {
 	// Check that elem list is empty
 	Assert(m_HudList.empty());
-    RocketUIImpl::m_Instance.Init();
-	// RkHudInfoBar *m_pInfoBar = new RkHudInfoBar("hud_infobar");
-	// LoadRkInfoBar();
+	// RmlUI is initialised by CClientVGUI::Initialize().
 	// Fill color code colors with default ones
 	memcpy(m_ColorCodeColors, s_DefaultColorCodeColors, sizeof(s_DefaultColorCodeColors));
 
@@ -405,8 +412,7 @@ void CHud::Init(void)
 	RegisterRocketHudElem<RkHudScoreboard>();
 	RegisterRocketHudElem<RkHudChat>();
 	// Init RmlUI hud elements
-	for (CRocketHudElem *i : m_rkHudList)
-		i->LevelInit();
+	InitRocketHudElements();
 
 	m_HudList.shrink_to_fit();
 	m_rkHudList.shrink_to_fit();
@@ -450,7 +456,8 @@ void CHud::VidInit(void)
 	}
 
 	CSvcMessages::Get().VidInit();
-    // RocketUIImpl::m_Instance.SetScreenSize(m_scrinfo.iWidth, m_scrinfo.iHeight);
+	if (RocketUI())
+		RocketUI()->SetScreenSize(m_scrinfo.iWidth, m_scrinfo.iHeight);
 
 	// ----------
 	// Load Sprites
@@ -607,11 +614,13 @@ void CHud::Shutdown()
 	// UnloadRkInfoBar();
 	// UnloadRkRoundTimer();
 	// UnloadRkKillFeed();
-	for (CRocketHudElem *i : m_rkHudList)
+	if (RocketUI() && RocketUI()->IsInitialized())
 	{
-		i->LevelShutdown();
+		for (CRocketHudElem *i : m_rkHudList)
+			i->LevelShutdown();
 	}
-	RocketUIImpl::m_Instance.Shutdown();
+	m_rkHudList.clear();
+	// rocketui remains alive because GameUI also uses it.
 }
 
 void CHud::ApplyViewportSchemeSettings(vgui2::IScheme *pScheme)
