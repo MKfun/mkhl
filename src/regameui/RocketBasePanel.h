@@ -8,6 +8,7 @@
 #include "LoadGameDialog.h"
 #include "SaveGameDialog.h"
 #include "createmultiplayer/CreateMultiplayerGameDialog.h"
+#include "gsx_options/GSXOptionsDialog.h"
 #include "options/optionsdialog.h"
 #include "serverconnectpanel.h"
 #ifdef _WIN32
@@ -86,7 +87,7 @@ private:
 	vgui2::DHANDLE<CNewGameDialog> m_hNewGameDialog;
 	vgui2::DHANDLE<CLoadGameDialog> m_hLoadGameDialog;
 	vgui2::DHANDLE<CSaveGameDialog> m_hSaveGameDialog;
-
+	vgui2::DHANDLE<CGSXOptionsDialog> m_hGSXOpts;
 	// misc
 	void PositionDialog(vgui2::PHandle dlg);
 	void SetupThatFrickinPanel();
@@ -106,6 +107,9 @@ private:
 	bool m_bForceTitleTextUpdate;
 	float m_flFrameFadeInTime;
 	Color m_BackdropColor;
+
+	bool isBHL;
+	bool isGSX;
 };
 
 //-----------------------------------------------------------------------------

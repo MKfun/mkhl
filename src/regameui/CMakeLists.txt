@@ -68,6 +68,20 @@ add_sources(
         serverconnectpanel.cpp
         serverconnectpanel.h
 
+        #GSX OPTS
+        gsx_options/OptionsSubUI.h
+        gsx_options/OptionsSubUI.cpp
+        gsx_options/OptionsSubRendererGL33.h
+        gsx_options/OptionsSubRendererGL33.cpp
+        gsx_options/OptionsSubRenderer.h
+        gsx_options/OptionsSubRenderer.cpp
+        gsx_options/OptionsSubGSXAbout.h
+        gsx_options/OptionsSubGSXAbout.cpp
+        gsx_options/OptionsSubGSX.h
+        gsx_options/OptionsSubGSX.cpp
+        gsx_options/GSXOptionsDialog.cpp
+        gsx_options/GSXOptionsDialog.h
+
         RunGameEngine.cpp
         IRunGameEngine.h
 )

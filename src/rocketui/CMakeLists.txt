@@ -3,6 +3,8 @@ add_sources(
     rocketsystem.cpp
     rocketfilesystem.h
     rocketfilesystem.cpp
+    lua_filesystem.h
+    lua_filesystem.cpp
     rocket_engfuncs.h
     rocket_engfuncs.cpp
     rocket_sdl.cpp
@@ -13,6 +15,10 @@ add_sources(
     rocketuiimpl.h
     rocketrenderer.cpp
     rocketrenderer.h
+    elementmodelview.cpp
+    elementmodelview.h
+    modelviewmodel.cpp
+    modelviewmodel.h
     rocket_interface.h
     rocketkeys.h
     stb_image.h

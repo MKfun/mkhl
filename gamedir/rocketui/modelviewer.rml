@@ -1,0 +1,27 @@
+<rml>
+	<head>
+		<title>Model Viewer</title>
+		<style>
+		body
+		{
+			display: block;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			background-color: #1e1e1e;
+		}
+		modelview
+		{
+			display: block;
+			width: 320dp;
+			height: 320dp;
+			margin-left: auto;
+			margin-right: auto;
+			background-color: #2a2e33;
+		}
+		</style>
+	</head>
+	<body>
+		<modelview src="models/player/gign/gign.mdl" sequence="idle01" rotate="1"/>
+	</body>
+</rml>

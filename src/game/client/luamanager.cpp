@@ -1,5 +1,5 @@
 #include "luamanager.h"
-#include "FileSystem.h"
+#include "lua_filesystem.h"
 
 #include <lua.hpp>
 
@@ -24,48 +24,8 @@ void CLuaManager::initLua(lua_State *&state)
 	}
 
 	// The state can be owned by rocketui (GameUI initialises it first).
-	// Always configure the package path, even if it already exists.
-
-	char gamedir[256] = {0};
-	const char *gameDirName = (gEngfuncs.pfnGetGameDirectory) ? gEngfuncs.pfnGetGameDirectory() : nullptr;
-	if (gameDirName && gameDirName[0] != '\0')
-	{
-		strncpy(gamedir, gameDirName, sizeof(gamedir) - 1);
-		gamedir[sizeof(gamedir) - 1] = '\0';
-	}
-	else if (g_pFullFileSystem)
-	{
-		g_pFullFileSystem->GetCurrentDirectory(gamedir, sizeof(gamedir));
-	}
-	else
-	{
-		strncpy(gamedir, ".", sizeof(gamedir) - 1);
-		gamedir[sizeof(gamedir) - 1] = '\0';
-	}
-
-	// package.path = <gamedir>/luascripts/?.lua;<gamedir>/luascripts/?/init.lua
-	char packagePath[2048];
-	lua_getglobal(state, "package");
-	lua_getfield(state, -1, "path");
-	const char *oldPathRaw = lua_tostring(state, -1);
-
-	if (oldPathRaw && oldPathRaw[0] != '\0')
-	{
-		snprintf(packagePath, sizeof(packagePath),
-			"%s/luascripts/?.lua;%s/luascripts/?/init.lua;%s",
-			gamedir, gamedir, oldPathRaw);
-	}
-	else
-	{
-		snprintf(packagePath, sizeof(packagePath),
-			"%s/luascripts/?.lua;%s/luascripts/?/init.lua",
-			gamedir, gamedir);
-	}
-	lua_pop(state, 1);
-
-	lua_pushstring(state, packagePath);
-	lua_setfield(state, -2, "path");
-	lua_pop(state, 1);
+	// Always configure the package path/searcher, even if it already exists.
+	RocketLua::ConfigurePackage(state);
 }
 
 void CLuaManager::shutdownLua(lua_State *&state)
@@ -77,83 +37,28 @@ void CLuaManager::shutdownLua(lua_State *&state)
 
 void CLuaManager::loadFile(lua_State *&state, const char *relativePath, const char *pathID = "GAME")
 {
-	if (!g_pFullFileSystem)
+	switch (RocketLua::RunFile(state, relativePath, pathID))
 	{
-		ConPrintf("Lua loadFile error: filesystem not initialized\n");
-		return;
-	}
-
-	FileHandle_t file = g_pFullFileSystem->Open(relativePath, "rb", pathID);
-	if (!file)
-		return;
-
-	int size = g_pFullFileSystem->Size(file);
-	char *buffer = (char *)malloc(size);
-	g_pFullFileSystem->Read(buffer, size, file);
-	g_pFullFileSystem->Close(file);
-
-	char chunkName[512];
-	snprintf(chunkName, sizeof(chunkName), "@%s", relativePath);
-
-	int loadStatus = luaL_loadbuffer(state, buffer, size, chunkName);
-	free(buffer);
-	if (loadStatus != 0)
+	case RocketLua::RunFileResult::Success:
+		break;
+	case RocketLua::RunFileResult::NotFound:
+		ConPrintf("Lua error: could not open %s\n", relativePath ? relativePath : "(null)");
+		break;
+	case RocketLua::RunFileResult::CompileError:
 	{
 		const char *err = lua_tostring(state, -1);
-		ConPrintf("Lua error %s\n", err);
+		ConPrintf("Lua error %s\n", err ? err : "unknown");
 		lua_pop(state, 1);
-		return;
+		break;
 	}
-
-	char absScriptFile[512];
-	absScriptFile[0] = '\0';
-	g_pFullFileSystem->GetLocalPath(relativePath, absScriptFile, sizeof(absScriptFile));
-
-	char absScriptDir[512];
-	absScriptDir[0] = '\0';
-	if (absScriptFile[0] != '\0')
-	{
-		snprintf(absScriptDir, sizeof(absScriptDir), "%s", absScriptFile);
-		char *lastSlash = strrchr(absScriptDir, '/');
-		char *lastBackslash = strrchr(absScriptDir, '\\');
-		char *sep = lastSlash > lastBackslash ? lastSlash : lastBackslash;
-		if (sep)
-			*sep = '\0';
-		else
-			absScriptDir[0] = '\0';
-	}
-
-	lua_getglobal(state, "package");
-	lua_getfield(state, -1, "path");
-	const char *oldPathRaw = lua_tostring(state, -1);
-
-	char oldPath[2048];
-	snprintf(oldPath, sizeof(oldPath), "%s", oldPathRaw ? oldPathRaw : "");
-	lua_pop(state, 1);
-
-	if (absScriptDir[0] != '\0')
-	{
-		char newPath[4096];
-		snprintf(newPath, sizeof(newPath),
-			"%s/?.lua;%s/?/init.lua;%s",
-			absScriptDir, absScriptDir, oldPath);
-
-		lua_pushstring(state, newPath);
-		lua_setfield(state, -2, "path");
-	}
-	lua_pop(state, 1); // pop package
-
-	if (lua_pcall(state, 0, LUA_MULTRET, 0) != 0)
+	case RocketLua::RunFileResult::RuntimeError:
 	{
 		const char *err = lua_tostring(state, -1);
-		ConPrintf("Lua runtime error: %s\n", err);
+		ConPrintf("Lua runtime error: %s\n", err ? err : "unknown");
 		lua_pop(state, 1);
+		break;
 	}
-
-	lua_getglobal(state, "package");
-	lua_pushstring(state, oldPath);
-	lua_setfield(state, -2, "path");
-	lua_pop(state, 1);
+	}
 }
 
 CON_COMMAND(lua_dostring, "Evaluate lua line")

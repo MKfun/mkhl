@@ -158,6 +158,12 @@ CRocketBasePanel::CRocketBasePanel() : EditablePanel(NULL, "BaseGameUIPanel")
 	m_bForceTitleTextUpdate = false;
 	m_flFrameFadeInTime = 0.3f;
 	m_BackdropColor = Color(0, 0, 0, 128);
+	// hack to support BugfixedHL (MKHL in our case :))
+	ConVarRef typicalbhlcvar("hud_deathnotice_vgui");
+	ConVarRef typicalgsxcvar("gsx_version");
+	// another hack to support GSX
+	isBHL = typicalbhlcvar.IsValid();
+	isGSX = typicalgsxcvar.IsValid();
 
 	RequestFocus();
 
@@ -165,7 +171,7 @@ CRocketBasePanel::CRocketBasePanel() : EditablePanel(NULL, "BaseGameUIPanel")
 
 	SetBackgroundRenderState(BACKGROUND_DESKTOPIMAGE);
 	// DLLHACKHACKHACK: So, if we don't have active frames at this point,
-	// we are losing mouse input on the WHOLE panel, so just set up that
+	// we are losing mouse input on the WHOOOLE panel, so just set up that
 	// "invisible" frame to force our dear VGUI2 to think that we have some
 	// frame.
 	SetupThatFrickinPanel();
@@ -463,7 +469,7 @@ void CRocketBasePanel::OnCommand(const char *command)
 		m_hServerConnectDialog.Get()->Activate();
 		PositionDialog(m_hServerConnectDialog);
 	}
-	else if (!V_strcmp(command, "AdvOptionsDialog"))
+	else if (!V_strcmp(command, "AdvOptionsDialog") && isBHL)
 	{
 		gEngfuncs.pfnClientCmd("gameui_cl_open_adv_options");
 	}
@@ -502,6 +508,13 @@ void CRocketBasePanel::OnCommand(const char *command)
 	else if (!V_strcmp(command, "OnDisconnect"))
 	{
 		gEngfuncs.pfnClientCmd("disconnect");
+	}
+	else if (!V_strcmp(command, "OnGSXOptions") && isGSX)
+	{
+		if (!m_hGSXOpts.Get())
+			m_hGSXOpts = new CGSXOptionsDialog(this);
+		m_hGSXOpts.Get()->Activate();
+		PositionDialog(m_hGSXOpts);
 	}
 	else if (!V_strcmp(command, "OnQuitGame"))
 	{
@@ -570,13 +583,19 @@ void CRocketBasePanel::OnMouseWheeled(int delta)
 
 void CRocketBasePanel::OnKeyCodePressed(vgui2::KeyCode code)
 {
+	Rml::Context *ctx = MenuContext();
+
 	if (code == vgui2::KEY_ESCAPE)
 	{
+		// Let the UI consume Escape first, e.g. to cancel a modal dialog.
+		// ProcessKeyDown() returns false when a listener stopped propagation.
+		if (ctx && !ctx->ProcessKeyDown(VGuiKeyToRml(code), GetRmlModifiers()))
+			return;
+
 		GameUI().HideGameUI();
 		return;
 	}
 
-	Rml::Context *ctx = MenuContext();
 	if (!ctx)
 		return;
 	ctx->ProcessKeyDown(VGuiKeyToRml(code), GetRmlModifiers());

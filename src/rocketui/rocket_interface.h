@@ -49,7 +49,8 @@ struct RocketUIInit_t
 	// Original engine function table, before client-side hooks.
 	const cl_enginefunc_t *engineFuncs;
 
-	// Optional. Used for Lua package.path and filesystem lookups.
+	// Retained for ABI compatibility. Lua module paths are resolved through
+	// g_pFullFileSystem, so the game directory no longer needs to be passed.
 	const char *gameDir;
 
 	int screenWidth;

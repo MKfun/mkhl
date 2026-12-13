@@ -1,386 +1,34 @@
 <rml>
 	<head>
 		<title>Kisak-Strike</title>
-		<style>
-		/*
-		 * This document is loaded through LoadDocumentFromMemory(), so it does
-		 * not inherit the sample's default stylesheet. Declare the basics here.
-		 */
-		div, p, h1, h2, h3, h4, h5, h6, tabset, tabs, panels, panel
-		{
-			display: block;
-		}
-		body
-		{
-			display: block;
-			width: 100%;
-			height: 100%;
-			margin: 0;
-			background-color: #2a2e33;
-			color: #e4e9f0;
-		}
-		.container
-		{
-			background-color: #2a2e33;
-			display: flex;
-			flex-direction: column;
-			row-gap: 77dp;
-			width: 100%;
-			height: 100%;
-		}
-		a
-		{
-			color: #89b4fa;
-			text-decoration: none;
-		}
-		.prev a
-		{
-			position: fixed;
-			align-self: flex-end;
-			display: block;
-			bottom: 0dp;
-		}
-		.titleMKHL
-		{
-			text-align: left;
-			font-family: "EternalUI Bold";
-			font-weight: 500;
-			font-style: normal;
-			font-size: 72dp;
-			color: #e4e9f0;
-			margin: 0 0 0 0;
-		}
-		.titleci
-		{
-			padding-top: 20dp;
-			text-align: left;
-			font-family: "EternalUI Bold";
-			font-weight: 500;
-			font-style: normal;
-			font-size: 14dp;
-			color: #e4e9f040;
-			margin-bottom: 0;
-		}
-		.textdiv
-		{
-			display: flex;
-			justify-content: flex-start;
-			flex-direction: column;
-			margin-left: 30dp;
-			color: #e4e9f0;
-		}
-		.header
-		{
-			display: flex;
-			flex-direction: row;
-			justify-content: space-between;
-		}
-		.mkhllogo
-		{
-			margin-right: 50dp;
-			margin-top: 50dp;
-		}
-		.features
-		{
-			font-family: "EternalUI Bold";
-			font-weight: 450;
-			font-style: normal;
-			font-size: 18dp;
-			color: #e4e9f0;
-			margin-left: 20dp;
-		}
-		.download
-		{
-			display: flex;
-			justify-content: center;
-			flex-wrap: wrap;
-		}
-		.download button
-		{
-			display: inline-block;
-			font-family: "Lato";
-			cursor: pointer;
-			margin: 20dp;
-			border-radius: 40dp;
-			font-size: 24dp;
-			padding: 10dp 20dp;
-			border-width: 0dp;
-			transition: background-color 0.2s quadratic-out, color 0.2s quadratic-out;
-		}
-		.download button:hover
-		{
-			opacity: 0.8;
-		}
-		.sourcecode:active
-		{
-			color: #3a3e43;
-			background-color: #e4e9f0;
-		}
-		.releases:active
-		{
-			color: #e4e9f0;
-			background-color: #3a3e43;
-		}
-		.releases
-		{
-			background-color: #e4e9f0;
-			color: #3a3e43;
-			opacity: 0.85;
-		}
-		.sourcecode
-		{
-			color: #e4e9f0;
-			background-color: #3a3e43;
-		}
-		.footer
-		{
-			display: flex;
-			width: 100%;
-			height: 100dp;
-			padding: 0;
-			left: 0dp;
-			bottom: 0dp;
-			position: absolute;
-			pointer-events: none;
-			decorator: repeating-linear-gradient(
-				-45deg,
-				#00000000 0dp,
-				#00000000 10dp,
-				#e4e9f0 10dp,
-				#e4e9f0 20dp
-			);
-		}
-		.description
-		{
-			font-family: "Lato";
-			font-weight: 500;
-			font-style: normal;
-			font-size: 18dp;
-		}
-		.feat
-		{
-			display: flex;
-			justify-content: space-between;
-		}
-		.feat img
-		{
-			padding-right: 30dp;
-		}
-
-		/* ---- Menu tabs ---- */
-		tabset#menu_tabs
-		{
-			display: block;
-			position: relative;
-			width: 100%;
-			height: 100%;
-			font-family: "Funnel Display";
-			font-size: 24dp;
-			color: #e4e9f0;
-		}
-		tabset#menu_tabs tabs
-		{
-			display: flex;
-			flex-direction: row;
-			justify-content: flex-start;
-			box-sizing: border-box;
-			width: 100%;
-			height: 48dp;
-			border-bottom: 2px #3a3e43;
-		}
-		tabset#menu_tabs tab
-		{
-			display: block;
-			margin-right: 4dp;
-			padding: 0dp 20dp;
-			line-height: 44dp;
-			color: #e4e9f080;
-			cursor: pointer;
-			transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
-		}
-		tabset#menu_tabs tab:hover
-		{
-			color: #e4e9f0;
-			background-color: #3a3e43;
-		}
-		tabset#menu_tabs tab:selected
-		{
-			color: #2a2e33;
-			background-color: #e4e9f0;
-		}
-		tabset#menu_tabs panels
-		{
-			display: block;
-			position: absolute;
-			top: 48dp;
-			right: 0dp;
-			bottom: 100dp;
-			left: 0dp;
-			overflow: auto;
-		}
-		tabset#menu_tabs panel
-		{
-			display: block;
-			padding: 0dp 24dp;
-			font-family: "Lato";
-			font-size: 18dp;
-		}
-
-		scrollbarvertical
-		{
-			width: 14dp;
-			scrollbar-margin: 14dp;
-		}
-		scrollbarhorizontal
-		{
-			height: 14dp;
-			scrollbar-margin: 14dp;
-		}
-		scrollbarvertical slidertrack,
-		scrollbarhorizontal slidertrack
-		{
-			background-color: #202428;
-		}
-		scrollbarvertical sliderbar,
-		scrollbarhorizontal sliderbar
-		{
-			background-color: #4a4f55;
-		}
-		scrollbarcorner
-		{
-			background-color: #202428;
-		}
-		.list
-		{
-            font-family: Funnel Display;
-            display: flex;
-            flex-direction: column;
-            width: 250dp;
-            font-size: 24dp;
-            margin: 0;
-		}
-		.list > ul
-		{
-            display: flex;
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            flex-direction: column;
-		}
-		.list > ul > li
-		{
-            padding: 20dp;
-		}
-		.list > ul > li:hover
-		{
-            background-color: #4a4f55;
-		}
-		.opaque
-		{
-            opacity: 20%;
-		}
-		.rss-item
-		{
-		font-family: Lato;
-		}
-
-		tabset#settings_tabs
-		{
-			display: block;
-			position: relative;
-			width: 100%;
-			height: 100%;
-			font-family: "Funnel Display";
-			font-size: 24dp;
-			color: #e4e9f0;
-			padding-top: 25dp;
-		}
-		tabset#settings_tabs tabs
-		{
-			display: flex;
-			flex-direction: row;
-			justify-content: center;
-			box-sizing: border-box;
-			width: 100%;
-			height: 48dp;
-		}
-		tabset#settings_tabs tab
-		{
-			display: block;
-			margin-right: 4dp;
-			padding: 0dp 20dp;
-			line-height: 44dp;
-			color: #e4e9f080;
-			cursor: pointer;
-			transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
-		}
-		tabset#settings_tabs tab:hover
-		{
-			color: #e4e9f0;
-			background-color: #3a3e43;
-		}
-		tabset#settings_tabs tab:selected
-		{
-			color: #2a2e33;
-			background-color: #e4e9f0;
-		}
-		tabset#settings_tabs panels
-		{
-			display: block;
-			position: absolute;
-			top: 120dp;
-			right: 0dp;
-			bottom: 100dp;
-			left: 0dp;
-			height: 100%;
-/* 			overflow: auto; */
-		}
-		tabset#settings_tabs panel
-		{
-			color: #e4e9f0;
-			display: flex;
-			padding: 0dp 24dp;
-			font-family: "Funnel Display";
-			font-size: 18dp;
-		}
-		input.checkbox {
-    display: inline-block;
-    width: 16dp;
-    height: 16dp;
-    background-color: #2b2b2b;
-    border: 2dp #666666;
-    vertical-align: middle;
-}
-
-input.checkbox:hover {
-    border-color: #999999;
-}
-
-input.checkbox:checked {
-    background-color: #4caf50;
-    border-color: #4caf50;
-}
-
-input.checkbox:disabled {
-    opacity: 0.5;
-}
-		</style>
+		<link type="text/rcss" href="/gameui/style.rcss" />
+		<script>
+			require("gameui.scripts.populate_models_logos")
+			require("gameui.scripts.cvar_controls")
+			require("gameui.scripts.kb_settings")
+			local cvar = pcall(require, "hltypes.engine.cvar")
+			function OnDocumentLoad(doc)
+				populate_logo_select(doc, "logo_select")
+				populate_model_select(doc, "model_select")
+				populate_binds(doc)
+			end
+		</script>
 	</head>
-	<body>
+	<body onload="OnDocumentLoad(document)" onkeydown="on_keybind_keydown(event, document)" data-model="basepanel_model">
 		<tabset id="menu_tabs">
 			<tab>Welcome</tab>
 			<tab>Settings</tab>
 			<tab>Advanced</tab>
 
-			<panel id="welcome" data-model="basepanel_model">
-				<div class="container" data-class-opaque="isInLevel" style="row-gap: 0dp; height: auto;">
+			<panel id="welcome" data-class-opaque="isInLevel">
+				<div class="container" style="row-gap: 0dp; height: auto;">
 					<div class="header">
 						<div class="textdiv">
 							<h6 class="titleci">Den4iklovelinux presents<br/><br/> CreateInterface("MKHLTitle002", NULL)</h6>
 							<br/>
 							<h1 class="titleMKHL">MK::Half-Life</h1>
 						</div>
-						<img src="/gameui/images/mkhl.png" class="mkhllogo" draggable="false" height="500" width="500"/>
+						<svg src="/gameui/images/mkhl_logo.svg" class="mkhllogo" draggable="false" height="500" width="500"/>
 					</div>
 				</div>
 				<div class="list">
@@ -394,44 +42,154 @@ input.checkbox:disabled {
 			</panel>
 
 			<panel id="settings">
-				<!--<div class="download">
-					<button class="releases" onclick="rocketui_command('OpenOptionsDialog')">Options</button>
-					<button class="sourcecode" onclick="load_feed_into_rmlui(document, 'https://www.ixbt.com/export/rss.xml')">Advanced Options</button>
-					<button class="sourcecode" onclick="rocketui_command('SaveGameDialog')">Save Game</button>
-									<div id="feed-list" style="min-width: 200dp">
-				</div>
-				</div>
-				<p class="features">Game, video and audio settings are opened in the classic options dialog.</p>-->
 				<tabset id="settings_tabs">
-					<tab>Keyboard</tab>
-					<tab>Mouse</tab>
-					<tab>Audio</tab>
-					<tab>Video</tab>
-					<tab>Multiplayer</tab>
+					<tab onclick="update_all_cvars(element.owner_document)">Keyboard</tab>
+					<tab onclick="update_all_cvars(element.owner_document)">Mouse</tab>
+					<tab onclick="update_all_cvars(element.owner_document)">Audio</tab>
+					<tab onclick="update_all_cvars(element.owner_document)">Video</tab>
+					<tab onclick="update_all_cvars(element.owner_document)">Multiplayer</tab>
 					<panel id="keysettings">
-
+					<div id="bindLst"></div>
 					</panel>
 					<panel id="mousesettings" class="list">
 						<ul>
 							<li>
 								<label>Filter mouse</label>
 								<input type=checkbox></input>
-<!-- 								<cvar_checkbox cvar="m_pitch" label="Reverse mouse" /> -->
 							</li>
 							<li>
 								<label>Reverse mouse</label>
 								<cvar_checkbox cvar="m_pitch" label="Reverse mouse" />
 							</li>
+							<li>
+							</li>
 						</ul>
 					</panel>
-					<panel id="sndsettings">
+					<panel id="sndsettings" style="flex-direction: column; justify-content: space-between;">
+					<ul class="setlist">
+						<li>
+							<h3>Volume</h3>
+							<ul>
+							<li>
+							<h4>Main volume</h4>
+							<cvar-slider cvar="volume" min="0" max="2" step="0.1" id="volume"></cvar-slider>
+							</li>
+							<li>
+							<h4>Suit volume</h4>
+							<cvar-slider cvar="suitvolume" min="0" max="2" step="0.1" id="suitvolume"></cvar-slider>
+							</li>
+							<li>
+							<h4>Music volume</h4>
+							<cvar-slider cvar="mp3volume" min="0" max="1" step="0.1" id="mp3volume"></cvar-slider>
+							</li>
+							</ul>
+						</li>
+						<hr />
+						<li>
+							<h3>Quality</h3>
+							<ul>
+							<li>
+							<h4>Enable EAX</h4>
+							<cvar-checkbox cvar="s_eax">
+								<label class="tgl-btn" for="cb3-8">
+									<span class="label-off">OFF</span>
+									<span class="label-on">ON</span>
+								</label>
+							</cvar-checkbox>
+							</li>
+							<li>
+							<h4>Enable A3D</h4>
+							<cvar-checkbox cvar="s_a3d">
+								<label class="tgl-btn" for="cb3-8">
+									<span class="label-off">OFF</span>
+									<span class="label-on">ON</span>
+								</label>
+							</cvar-checkbox>
+							</li>
+							<li>
+							<h4>HQ Sound (whatever this does)</h4>
+							<cvar-checkbox cvar="hisound">
+								<label class="tgl-btn" for="cb3-8">
+									<span class="label-off">OFF</span>
+									<span class="label-on">ON</span>
+								</label>
+							</cvar-checkbox>
+							</li>
+							</ul>
+						</li>
+					</ul>
+					<p>* Uses Miles Sound System. <br />Copyright © 1991-2001 by RAD Game Tools, Inc.
+					</p>
+					<p>
+					* MPEG Layer-3 playback supplied with the Miles Sound System from<br />RAD Game Tools, Inc. MPEG Layer-3 audio compression technology<br />licensed by Fraunhofer IIS and THOMSON multimedia.
+					</p>
 					</panel>
 					<panel id="videosettings">
 					</panel>
-					<panel id="multisettings">
+					<panel id="multisettings" >
+					<ul class="multilist">
+						<li>
+							<h3>Spray</h3>
+							<ul>
+							<li>
+							<h4>Logo</h4>
+							<select cvar="cl_logofile" id="logo_select"></select>
+							</li>
+							<li>
+							<h4>Color</h4>
+								<select cvar="cl_logocolor" name="resolution" id="res_select">
+									<option value="Orange">Orange</option>
+									<option value="Yellow" selected>Yellow</option>
+									<option value="Blue">Blue</option>
+									<option value="Ltblue">Ltblue</option>
+									<option value="Green" selected>Green</option>
+									<option value="Red">Red</option>
+									<option value="Brown">Brown</option>
+									<option value="Ltgray" selected>Ltgray</option>
+									<option value="Dkgray">Dkgray</option>
+								</select>
+							</li>
+							</ul>
+						</li>
+						<hr />
+						<li>
+							<h3>Player Model</h3>
+							<ul>
+							<li>
+							<h4>Model</h4>
+							<select cvar="model" id="model_select"></select>
+							</li>
+							<li>
+							<h4>Top Color</h4>
+							<cvar-slider type="range" cvar="topcolor" min="0" max="255" step="1" id="topcolor"></cvar-slider>
+							</li>
+							<li>
+							<h4>Bottom Color</h4>
+							<cvar-slider type="range" cvar="bottomcolor" min="0" max="255" step="1" id="bottomcolor"></cvar-slider>
+							</li>
+							<li>
+							</li>
+							</ul>
+						</li>
+						<hr />
+						<li>
+							<h3>Other...</h3>
+							<ul>
+							<li>
+							<h4>Nickname</h4>
+							   <input type="text" placeholder="<your nickname>" maxlength="24" autofocus />
+							</li>
+							</ul>
+						</li>
+					</ul>
+					<modelview id="playermodel" src="models/player/skeleton/skeleton.mdl" sequence="idle" rotate="1" scale="2.3"/>
 					</panel>
 				</tabset>
-<!-- 				<button id="apply_button">Apply</button> -->
+				<div class="settingsbuttons">
+					<button>Apply settings</button>
+					<button onclick="rocketui_command('OpenOptionsDialog')">Open legacy settings</button>
+					<button id="gsxbutton" onclick="rocketui_command('OnGSXOptions')">Open GSX settings</button>
+				</div>
 			</panel>
 
 			<panel id="advanced">
@@ -445,6 +203,16 @@ input.checkbox:disabled {
 			</panel>
 		</tabset>
 		<div class="footer"></div>
+
+		<div id="keybind_modal" class="keybind-modal">
+			<div class="keybind-modal-dialog">
+				<h2 class="keybind-modal-title">Rebind key</h2>
+				<p class="keybind-modal-text">Press a key to assign to:</p>
+				<p id="keybind_modal_label" class="keybind-modal-command"></p>
+				<p class="keybind-modal-hint">Press Escape or click Cancel to abort.</p>
+				<button class="keybind-modal-cancel" onclick="cancel_rebind(document)">Cancel</button>
+			</div>
+		</div>
 
 	</body>
 

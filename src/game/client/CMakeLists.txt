@@ -7,6 +7,8 @@ add_sources(
 
 	luamanager.cpp
 	luamanager.h
+	../../rocketui/lua_filesystem.cpp
+	../../rocketui/lua_filesystem.h
 
 	cdll_int.cpp
 	cl_dll.h

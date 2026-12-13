@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Generator: Adobe Illustrator 14.0.0, SVG Export Plug-In . SVG Version: 6.00 Build 43363)  -->
+
+<svg
+   version="1.1"
+   id="Layer_1"
+   x="0px"
+   y="0px"
+   width="341.97284"
+   height="343.76505"
+   viewBox="0 0 341.97284 343.76504"
+   enable-background="new 0 0 364.707 364.707"
+   xml:space="preserve"
+   sodipodi:docname="mkhl_logo.svg"
+   inkscape:version="1.4.3 (0d15f75042, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"><defs
+   id="defs2"><pattern
+     inkscape:collect="always"
+     xlink:href="#pattern9"
+     preserveAspectRatio="xMidYMid"
+     id="pattern10"
+     patternTransform="matrix(4.9497475,4.9497475,-4.9497475,4.9497475,-12.650159,-10.263869)"
+     x="0"
+     y="0" /><pattern
+     inkscape:collect="always"
+     patternUnits="userSpaceOnUse"
+     width="2"
+     height="10"
+     patternTransform="translate(0,0) scale(2,2)"
+     preserveAspectRatio="xMidYMid"
+     id="pattern9"
+     style="fill:#ffffff"
+     inkscape:stockid="Stripes 01 (1:1)"
+     inkscape:isstock="true"
+     inkscape:label="Полосы 01 (1:1)">
+      <rect
+   style="stroke:none"
+   x="0"
+   y="-0.5"
+   width="1"
+   height="11"
+   id="rect8" />
+    </pattern><pattern
+     inkscape:collect="always"
+     xlink:href="#Strips1_1"
+     preserveAspectRatio="xMidYMid"
+     id="pattern5"
+     patternTransform="matrix(4.9497475,4.9497475,-4.9497475,4.9497475,-12.650159,-10.263869)"
+     x="0"
+     y="0" /><pattern
+     inkscape:collect="always"
+     patternUnits="userSpaceOnUse"
+     width="2"
+     height="10"
+     patternTransform="translate(0,0) scale(2,2)"
+     preserveAspectRatio="xMidYMid"
+     id="Strips1_1"
+     style="fill:#ffffff"
+     inkscape:stockid="Stripes 01 (1:1)"
+     inkscape:isstock="true"
+     inkscape:label="Полосы 01 (1:1)">
+      <rect
+   style="stroke:none"
+   x="0"
+   y="-0.5"
+   width="1"
+   height="11"
+   id="rect134" />
+    </pattern></defs><sodipodi:namedview
+   id="namedview2"
+   pagecolor="#ffffff"
+   bordercolor="#000000"
+   borderopacity="0.25"
+   inkscape:showpageshadow="2"
+   inkscape:pageopacity="0.0"
+   inkscape:pagecheckerboard="0"
+   inkscape:deskcolor="#d1d1d1"
+   inkscape:zoom="2.3827346"
+   inkscape:cx="199.77047"
+   inkscape:cy="175.21884"
+   inkscape:window-width="1920"
+   inkscape:window-height="1080"
+   inkscape:window-x="0"
+   inkscape:window-y="0"
+   inkscape:window-maximized="0"
+   inkscape:current-layer="Layer_1" />
+
+<path
+   fill="none"
+   stroke="#F37B21"
+   stroke-width="34"
+   d="m 324.97284,171.93413 c 0,85.579 -69.363,154.934 -154.934,154.934 -85.570999,0 -154.935999,-69.354 -154.935999,-154.934 0,-85.568999 69.363,-154.932999 154.935999,-154.932999 85.57,0 154.934,69.364 154.934,154.932999 z"
+   id="path2"
+   style="fill:none;stroke:url(#pattern10);stroke-linecap:butt;stroke-dasharray:136, 68, 34, 68;stroke-dashoffset:0" />
+<path
+   fill="#F37B21"
+   d="m 211.21384,262.46513 -38.608,-97.848 -56.603,89.184 H 80.515841 l 79.051999,-127.654 -8.875,-25.229 h -30.781 V 70.856131 h 52.691 l 60.521,153.898999 26.608,-8.668 8.867,29.813 z"
+   id="path3"
+   style="display:inline;fill:url(#pattern5)" /></svg>

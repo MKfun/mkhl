@@ -1,0 +1,714 @@
+		/*
+		 * This document is loaded through LoadDocumentFromMemory(), so it does
+		 * not inherit the sample's default stylesheet. Declare the basics here.
+		 */
+		div, p, h1, h2, h3, h4, h5, h6, tabset, tabs, panels, panel
+		{
+			display: block;
+		}
+		body
+		{
+			display: block;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			background-color: #2a2e33;
+			color: #e4e9f0;
+		}
+		.container
+		{
+			background-color: #2a2e33;
+			display: flex;
+			flex-direction: column;
+			row-gap: 77dp;
+			width: 100%;
+			height: 100%;
+		}
+		a
+		{
+			color: #89b4fa;
+			text-decoration: none;
+		}
+		.prev a
+		{
+			position: fixed;
+			align-self: flex-end;
+			display: block;
+			bottom: 0dp;
+		}
+		.titleMKHL
+		{
+			text-align: left;
+			font-family: "EternalUI Bold";
+			font-weight: 500;
+			font-style: normal;
+			font-size: 72dp;
+			color: #e4e9f0;
+			margin: 0 0 0 0;
+		}
+		.titleci
+		{
+			padding-top: 20dp;
+			text-align: left;
+			font-family: "EternalUI Bold";
+			font-weight: 500;
+			font-style: normal;
+			font-size: 14dp;
+			color: #e4e9f040;
+			margin-bottom: 0;
+		}
+		.textdiv
+		{
+			display: flex;
+			justify-content: flex-start;
+			flex-direction: column;
+			margin-left: 30dp;
+			color: #e4e9f0;
+		}
+		.header
+		{
+			display: flex;
+			flex-direction: row;
+			justify-content: space-between;
+		}
+		.mkhllogo
+		{
+			margin-right: 50dp;
+			margin-top: 50dp;
+			color: #e4e9f0;
+		}
+		.features
+		{
+			font-family: "EternalUI Bold";
+			font-weight: 450;
+			font-style: normal;
+			font-size: 18dp;
+			color: #e4e9f0;
+			margin-left: 20dp;
+		}
+		.download
+		{
+			display: flex;
+			justify-content: center;
+			flex-wrap: wrap;
+		}
+		.download button
+		{
+			display: inline-block;
+			font-family: "Lato";
+			cursor: pointer;
+			margin: 20dp;
+			border-radius: 40dp;
+			font-size: 24dp;
+			padding: 10dp 20dp;
+			border-width: 0dp;
+			transition: background-color 0.2s quadratic-out, color 0.2s quadratic-out;
+		}
+		.download button:hover
+		{
+			opacity: 0.8;
+		}
+		.sourcecode:active
+		{
+			color: #3a3e43;
+			background-color: #e4e9f0;
+		}
+		.releases:active
+		{
+			color: #e4e9f0;
+			background-color: #3a3e43;
+		}
+		.releases
+		{
+			background-color: #e4e9f0;
+			color: #3a3e43;
+			opacity: 0.85;
+		}
+		.sourcecode
+		{
+			color: #e4e9f0;
+			background-color: #3a3e43;
+		}
+		.footer
+		{
+			display: flex;
+			width: 100%;
+			height: 100dp;
+			padding: 0;
+			left: 0dp;
+			bottom: 0dp;
+			position: absolute;
+			pointer-events: none;
+			decorator: repeating-linear-gradient(
+				-45deg,
+				#00000000 0dp,
+				#00000000 10dp,
+				#e4e9f0 10dp,
+				#e4e9f0 20dp
+			);
+		}
+		.description
+		{
+			font-family: "Lato";
+			font-weight: 500;
+			font-style: normal;
+			font-size: 18dp;
+		}
+		.feat
+		{
+			display: flex;
+			justify-content: space-between;
+		}
+		.feat img
+		{
+			padding-right: 30dp;
+		}
+
+		/* ---- Menu tabs ---- */
+		tabset#menu_tabs
+		{
+			display: block;
+			position: relative;
+			width: 100%;
+			height: 100%;
+			font-family: "Funnel Display";
+			font-size: 24dp;
+			color: #e4e9f0;
+		}
+		tabset#menu_tabs tabs
+		{
+			display: flex;
+			flex-direction: row;
+			justify-content: flex-start;
+			box-sizing: border-box;
+			width: 100%;
+			height: 48dp;
+			border-bottom: 2px #3a3e43;
+		}
+		tabset#menu_tabs tab
+		{
+			display: block;
+			margin-right: 4dp;
+			padding: 0dp 20dp;
+			line-height: 44dp;
+			color: #e4e9f080;
+			cursor: pointer;
+			transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
+		}
+		tabset#menu_tabs tab:hover
+		{
+			color: #e4e9f0;
+			background-color: #3a3e43;
+		}
+		tabset#menu_tabs tab:selected
+		{
+			color: #2a2e33;
+			background-color: #e4e9f0;
+		}
+		tabset#menu_tabs panels
+		{
+			display: block;
+			position: absolute;
+			top: 48dp;
+			right: 0dp;
+			bottom: 100dp;
+			left: 0dp;
+			height: 100%;
+			/*overflow: auto; */
+		}
+		tabset#menu_tabs panel
+		{
+			display: block;
+			padding: 0dp 24dp;
+			font-family: "Lato";
+			font-size: 18dp;
+			opacity: 0;
+			transform: translateX(12dp);
+			transition: opacity 0.25s cubic-out, transform 0.25s cubic-out;
+		}
+		tabset#menu_tabs panel:selected {
+			opacity: 1;
+			transform: translateX(0dp);
+		}
+		scrollbarvertical
+		{
+			width: 14dp;
+			scrollbar-margin: 14dp;
+		}
+		scrollbarhorizontal
+		{
+			height: 14dp;
+			scrollbar-margin: 14dp;
+		}
+		scrollbarvertical slidertrack,
+		scrollbarhorizontal slidertrack
+		{
+			background-color: #202428;
+		}
+		scrollbarvertical sliderbar,
+		scrollbarhorizontal sliderbar
+		{
+			background-color: #4a4f55;
+		}
+		scrollbarcorner
+		{
+			background-color: #202428;
+		}
+		.list
+		{
+            font-family: Funnel Display;
+            display: flex;
+            flex-direction: column;
+            width: 250dp;
+            font-size: 24dp;
+            margin: 0;
+		}
+		ul
+		{
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex-direction: column;
+		}
+		.list > ul > li
+		{
+            padding: 20dp;
+		}
+		.list > ul > li:hover
+		{
+            background-color: #4a4f55;
+		}
+		.opaque
+		{
+            opacity: 0.6;
+		}
+		.rss-item
+		{
+		font-family: Lato;
+		}
+
+		tabset#settings_tabs
+		{
+			display: block;
+			position: relative;
+			width: 100%;
+			height: 100%;
+			font-family: "Funnel Display";
+			font-size: 24dp;
+			color: #e4e9f0;
+			padding-top: 25dp;
+		}
+		tabset#settings_tabs tabs
+		{
+			display: flex;
+			flex-direction: row;
+			justify-content: center;
+			box-sizing: border-box;
+			width: 100%;
+			height: 48dp;
+		}
+		tabset#settings_tabs tab
+		{
+			display: block;
+			margin-right: 4dp;
+			padding: 0dp 20dp;
+			line-height: 44dp;
+			color: #e4e9f080;
+			cursor: pointer;
+			transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
+		}
+		tabset#settings_tabs tab:hover
+		{
+			color: #e4e9f0;
+			background-color: #3a3e43;
+		}
+		tabset#settings_tabs tab:selected
+		{
+			color: #2a2e33;
+			background-color: #e4e9f0;
+		}
+		tabset#settings_tabs panels
+		{
+			display: block;
+			position: absolute;
+			top: 120dp;
+			right: 0dp;
+			bottom: 100dp;
+			left: 0dp;
+			height: 100%;
+/* 			overflow: auto; */
+		}
+		tabset#settings_tabs panel
+		{
+			color: #e4e9f0;
+			display: flex;
+			padding: 0dp 24dp;
+			font-family: "Funnel Display";
+			font-size: 18dp;
+		}
+/*
+	input.checkbox {
+    display: inline-block;
+    width: 16dp;
+    height: 16dp;
+    background-color: #2b2b2b;
+    border: 2dp #666666;
+    vertical-align: middle;
+}
+
+input.checkbox:hover {
+    border-color: #999999;
+}
+
+input.checkbox:checked {
+    background-color: #4caf50;
+    border-color: #4caf50;
+}
+
+input.checkbox:disabled {
+    opacity: 0.5;
+}*/
+
+hr {
+	border: 1dp #666666;
+	border-width: 100%;
+	width: 100%;
+}
+.multilist
+{
+	width: 50%;
+	height: 100%;
+}
+
+h3
+{
+	font-size: 36dp;
+}
+h4
+{
+	font-size: 28dp;
+}
+ul > li > ul > li
+{
+	display: flex;
+	justify-content: space-between;
+	padding-top: 10dp;
+	padding-bottom: 10dp;
+}
+
+
+select {
+    width: 200px;
+    height: 30px;
+    padding: 4px 8px;
+    background-color: #202428
+}
+
+/* Text area showing the currently selected item */
+select selectvalue {
+    width: auto;
+    height: 100%;
+}
+
+/* The dropdown arrow button */
+select selectarrow {
+    width: 20px;
+    height: 100%;
+    background-color: #3a3e43;
+    margin: 0;
+}
+
+/* The popup container holding the options */
+select selectbox {
+    background-color: #222;
+    border: 1px #666;
+    margin-top: 2px;
+}
+
+/* Individual options inside the popup */
+select selectbox option {
+    padding: 4px 8px;
+    width: 100%;
+}
+
+select selectbox option:hover {
+    background-color: #3a6ea5;
+}
+
+/* Currently selected option in the open list */
+select selectbox option:checked {
+    font-weight: bold;
+}
+
+input.range {
+    width: 300dp;
+    height: 20dp;
+    vertical-align: middle;
+}
+
+input.range slidertrack {
+    height: 6dp;
+    background-color: #202428;
+    border-radius: 3dp;
+    border: 7dp transparent;
+    background-clip: padding-box;
+}
+
+/* Заполненная часть прогресса */
+input.range sliderprogress {
+    height: 6dp;
+    background-color: #4a4f55;
+    border-radius: 3dp;
+}
+
+/* Бегунок (ползунок) */
+input.range sliderbar {
+    width: 16dp;
+    height: 16dp;
+    background-color: #e4e9f0;
+    border-radius: 8dp;
+}
+
+/* Скрываем боковые стрелки, характерные для скроллбаров */
+input.range sliderarrowdec,
+input.range sliderarrowinc {
+    display: none;
+}
+
+input.text {
+    display: inline-block;
+    width: 200px;
+    height: 24px;
+    padding: 4px 8px;
+    background-color: #222;
+    border: 1px #555;
+    color: #fff;
+    cursor: text;
+}
+
+input.text:focus {
+    border-color: #00aaff;
+}
+
+input.text:disabled {
+    background-color: #111;
+    color: #666;
+}
+
+.settingsbuttons
+{
+	display: flex;
+	justify-content: flex-start;
+}
+.settingsbuttons > button
+{
+	font-family: "Funnel Display";
+	display: block;
+	margin-right: 4dp;
+	padding: 0dp 20dp;
+	line-height: 44dp;
+	color: #e4e9f080;
+	cursor: pointer;
+	transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
+}
+
+.settingsbuttons > button:hover
+{
+	color: #e4e9f0;
+	background-color: #3a3e43;
+}
+.settingsbuttons > button:selected
+{
+	color: #2a2e33;
+	background-color: #e4e9f0;
+}
+#playermodel
+{
+    width: 312dp;
+    height: 600dp;
+}
+
+/*cvar-checkbox {
+	display: inline-block;
+}
+
+/* Скрываем стандартный чекбокс RmlUI
+cvar-checkbox input.tgl {
+	display: none;
+}
+
+cvar-checkbox .tgl-btn {
+	display: block;
+	position: relative;
+	width: 64px;
+	height: 32px;
+	cursor: pointer;
+	overflow: hidden;
+	transform: skew(-10deg, 0deg);
+	transition: background-color 0.2s cubic-in-out;
+	font-family: sans-serif;
+	background-color: #888888;
+}
+
+cvar-checkbox .tgl-btn span {
+	display: block;
+	position: absolute;
+	top: 0;
+	width: 100%;
+	height: 32px;
+	line-height: 32px;
+	text-align: center;
+	font-weight: bold;
+	font-size: 12px;
+	color: #ffffff;
+	transform: skew(10deg, 0deg);
+	transition: left 0.2s cubic-in-out, opacity 0.2s cubic-in-out;
+}
+
+/* Состояние OFF (чекбокс не отмечен) */
+cvar-checkbox .tgl-btn .label-off {
+	left: 0px;
+	opacity: 1.0;
+}
+
+cvar-checkbox .tgl-btn .label-on {
+	left: 64px;
+	opacity: 0.0;
+}
+
+/* Состояние ON — переключается через класс .is-checked */
+cvar-checkbox .tgl-btn.is-checked {
+	background-color: #86d993;
+}
+
+cvar-checkbox .tgl-btn.is-checked .label-off {
+	left: -64px;
+	opacity: 0.0;
+}
+
+cvar-checkbox .tgl-btn.is-checked .label-on {
+	left: 0px;
+	opacity: 1.0;
+}*/
+
+#bindLst {
+display: block;
+/* clearfix, если используете float */
+}
+
+.bind-section {
+	display: inline-block;
+	vertical-align: top;
+	width: 31%; /* без calc(), чтобы RmlUi точно понял ширину */
+	margin-right: 2%;
+	margin-bottom: 24px;
+	box-sizing: border-box;
+}
+
+/* У каждой 3-й плитки убираем правый отступ, чтобы не вылетала на новую строку */
+.bind-section:nth-child(3n) {
+	margin-right: 0;
+}
+
+.bind-category {
+	display: block;
+	margin-bottom: 8px;
+}
+
+.bind-list {
+	display: block;
+	margin: 0;
+	padding: 0;
+}
+
+.bind-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 2px 0;
+	cursor: pointer;
+}
+
+.bind-item:hover {
+	background-color: #3a3e43;
+}
+
+.bind-label {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.bind-key {
+	flex: 0 0 auto;
+	margin-left: 12px;
+	text-align: right;
+	color: #89b4fa;
+}
+
+/* Key rebinding modal */
+
+.keybind-modal {
+	display: none;
+	position: fixed;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	background-color: #000000b0;
+	z-index: 100;
+}
+
+.keybind-modal.is-visible {
+	display: block;
+}
+
+.keybind-modal-dialog {
+	position: absolute;
+	left: 30%;
+	top: 35%;
+	width: 40%;
+	padding: 24dp;
+	box-sizing: border-box;
+	background-color: #2a2e33;
+	border: 1dp #4a4f55;
+	text-align: center;
+}
+
+.keybind-modal-title {
+	margin-top: 0;
+	margin-bottom: 12dp;
+	font-family: "EternalUI Bold";
+	font-size: 22dp;
+	color: #e4e9f0;
+}
+
+.keybind-modal-text {
+	margin: 0 0 6dp 0;
+	color: #b8c0cc;
+}
+
+.keybind-modal-command {
+	margin: 0 0 12dp 0;
+	font-family: "EternalUI Bold";
+	font-size: 18dp;
+	color: #89b4fa;
+}
+
+.keybind-modal-hint {
+	margin: 0 0 16dp 0;
+	font-size: 12dp;
+	color: #8a929c;
+}
+
+.keybind-modal-cancel {
+	display: inline-block;
+	padding: 6dp 24dp;
+	background-color: #3a3e43;
+	color: #e4e9f0;
+	cursor: pointer;
+}
+
+.keybind-modal-cancel:hover {
+	background-color: #4a4f55;
+}

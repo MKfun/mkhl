@@ -6,6 +6,7 @@
 #include "rocket_sdl.h"
 #include "utlbuffer.h"
 
+#include "lua_filesystem.h"
 #include "rocket_engfuncs.h"
 #include "rocket_steam.h"
 #include "rocketsystem.h"
@@ -28,6 +29,7 @@
 #undef Assert
 #include <RmlUi/Core.h>
 #include <RmlUi/Debugger.h>
+#include "elementmodelview.h"
 #pragma pop_macro("Assert")
 
 #include <lua.hpp>
@@ -110,31 +112,6 @@ static void GetFontsFromConfig(const char *filename, CUtlVector<FontInfo> *finf)
 		finf->AddToTail(fi);
 	}
 	kv->deleteThis();
-}
-
-static void ConfigureLuaPath(lua_State *L, const char *gameDir)
-{
-	if (!L || !gameDir || !gameDir[0])
-		return;
-
-	char packagePath[2048];
-	lua_getglobal(L, "package");
-	lua_getfield(L, -1, "path");
-	const char *oldPath = lua_tostring(L, -1);
-
-	if (oldPath && oldPath[0])
-		snprintf(packagePath, sizeof(packagePath),
-		    "%s/luascripts/?.lua;%s/luascripts/?/init.lua;%s",
-		    gameDir, gameDir, oldPath);
-	else
-		snprintf(packagePath, sizeof(packagePath),
-		    "%s/luascripts/?.lua;%s/luascripts/?/init.lua",
-		    gameDir, gameDir);
-
-	lua_pop(L, 1);
-	lua_pushstring(L, packagePath);
-	lua_setfield(L, -2, "path");
-	lua_pop(L, 1);
 }
 
 static bool ReadFile(const char *filepath, const char *pPath, CUtlBuffer &buf){
@@ -242,6 +219,7 @@ bool RocketUIImpl::InitSteam()
 namespace
 {
 int Lua_RocketUICommand(lua_State *L);
+int Lua_Localize(lua_State *L);
 }
 
 bool RocketUIImpl::Init(const RocketUIInit_t *init)
@@ -304,7 +282,7 @@ bool RocketUIImpl::Init(const RocketUIInit_t *init)
 		return false;
 	}
 	luaL_openlibs(m_luaState);
-	ConfigureLuaPath(m_luaState, init->gameDir);
+	RocketLua::ConfigurePackage(m_luaState);
 
 	Rml::SetFileInterface(&RocketFileSystem::m_Instance);
 	Rml::SetRenderInterface(&RocketRender::m_Instance);
@@ -318,6 +296,9 @@ bool RocketUIImpl::Init(const RocketUIInit_t *init)
 		return false;
 	}
 
+	// Custom RML elements used by the UI documents.
+	Rml::RegisterModelViewElement();
+
 	// The Lua plugin is a process-wide singleton per RmlUi instance. Every
 	// consumer uses the state owned by this module.
 	Rml::Lua::Initialise(m_luaState);
@@ -325,6 +306,9 @@ bool RocketUIImpl::Init(const RocketUIInit_t *init)
 	// Documents can forward UI actions to their host module with
 	// rocketui_command('name').
 	lua_register(m_luaState, "rocketui_command", Lua_RocketUICommand);
+
+	// Documents can resolve VGUI localisation tokens with Localize('#Token').
+	lua_register(m_luaState, "Localize", Lua_Localize);
 
 	if (!LoadFonts())
 		Warning("[RocketUI] Failed to load fonts.\n");
@@ -871,6 +855,33 @@ int Lua_RocketUICommand(lua_State *L)
 	if (command)
 		RocketUIImpl::m_Instance.DispatchMenuCommand(command);
 	return 0;
+}
+
+int Lua_Localize(lua_State *L)
+{
+	const char *token = luaL_checkstring(L, 1);
+
+	// Only '#'-prefixed strings are localisation tokens; everything else is
+	// plain text and is passed through unchanged.
+	if (!token || token[0] != '#')
+	{
+		lua_pushstring(L, token ? token : "");
+		return 1;
+	}
+
+	wchar_t *localized = g_pVGuiLocalize ? g_pVGuiLocalize->Find(token) : nullptr;
+	if (!localized)
+	{
+		// Missing token: keep the original text so the UI stays readable and
+		// the missing token remains visible for debugging.
+		lua_pushstring(L, token);
+		return 1;
+	}
+
+	char utf8[4096] = {0};
+	Q_UnicodeToUTF8(localized, utf8, sizeof(utf8));
+	lua_pushstring(L, utf8);
+	return 1;
 }
 } // namespace
 
