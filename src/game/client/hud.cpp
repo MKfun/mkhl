@@ -105,6 +105,7 @@
 #include "rmlui/rkhud_speedometer.h"
 #include "rmlui/rkhud_scoreboard.h"
 #include "rmlui/rkhud_chat.h"
+#include "rmlui/rkhud_damageindicator.h"
 #pragma pop_macro("Assert")
 struct HudScaleInfo
 {
@@ -411,6 +412,7 @@ void CHud::Init(void)
 	RegisterRocketHudElem<RkHudSpeedometer>();
 	RegisterRocketHudElem<RkHudScoreboard>();
 	RegisterRocketHudElem<RkHudChat>();
+	RegisterRocketHudElem<RkHudDamageIndicator>();
 	// Init RmlUI hud elements
 	InitRocketHudElements();
 

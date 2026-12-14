@@ -15,4 +15,6 @@ add_sources(
     rkhud_scoreboard.h
     rkhud_chat.cpp
     rkhud_chat.h
+    rkhud_damageindicator.cpp
+    rkhud_damageindicator.h
 )

@@ -29,6 +29,7 @@
 #include "health.h"
 #include "vgui/client_viewport.h"
 #include "rmlui/rkhud_infopanel.h"
+#include "rmlui/rkhud_damageindicator.h"
 #define PAIN_NAME   "sprites/%d_pain.spr"
 #define DAMAGE_NAME "sprites/%d_dmg.spr"
 extern ConVar hud_custom;
@@ -144,6 +145,8 @@ int CHudHealth::MsgFunc_Damage(const char *pszName, int iSize, void *pbuf)
 		CalcDamageDirection(vecFrom);
         if (g_pViewport)
             g_pViewport->UpdateDamagePanel(armor, damageTaken, bitsDamage, vecFrom);
+        if (RkHudDamageIndicator::m_Instance.m_pInstance)
+            RkHudDamageIndicator::m_Instance.OnDamage(damageTaken, vecFrom);
     }
 	return 1;
 }

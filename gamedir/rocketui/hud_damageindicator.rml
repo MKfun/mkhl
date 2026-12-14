@@ -1,0 +1,41 @@
+<rml>
+	<head>
+		<style>
+			body
+			{
+				position: absolute;
+				left: 0px;
+				top: 0px;
+				width: 100%;
+				height: 100%;
+				pointer-events: none;
+			}
+			#damage_root
+			{
+				position: absolute;
+				left: 0px;
+				top: 0px;
+				width: 100%;
+				height: 100%;
+				pointer-events: none;
+			}
+			.damage_arrow
+			{
+				position: absolute;
+				left: 0px;
+				top: 0px;
+				width: 48px;
+				height: 48px;
+				opacity: 0;
+				pointer-events: none;
+				decorator: vertical-gradient( #41585700 #AA000095);
+			}
+		</style>
+	</head>
+	<body>
+		<div id="damage_root" data-model="damageindicator_model">
+			<div class="damage_arrow" src="images/damageindicator_arrow.svg"
+			     data-for="d : damage_entries" data-attr-style="d.style" />
+		</div>
+	</body>
+</rml>
