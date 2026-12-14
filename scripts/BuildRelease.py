@@ -125,7 +125,7 @@ class TargetClient:
         self.script = scr
 
     def get_build_target_names(self):
-        return ['client', 'test_client']
+        return ['client', 'test_client', 'gameui', 'rocketui']
 
     def get_file_list(self):
         files = COMMON_FILES_TO_COPY
