@@ -39,13 +39,13 @@
 			end
 		</script>
 	</head>
-	<body onload="OnDocumentLoad(document)" onkeydown="on_keybind_keydown(event, document)" data-model="basepanel_model">
+	<body onload="OnDocumentLoad(document)" onkeydown="on_keybind_keydown(event, document)" data-model="basepanel_model" data-class-in-level="isInLevel">
 		<tabset id="menu_tabs">
 			<tab>Welcome</tab>
 			<tab onclick="refresh_all_settings(element.owner_document)">Settings</tab>
 			<tab>Advanced</tab>
 
-			<panel id="welcome" data-class-opaque="isInLevel">
+			<panel id="welcome">
 				<div class="container" style="row-gap: 0dp; height: auto;">
 					<div class="header">
 						<div class="textdiv">

@@ -40,7 +40,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: 3.13
-          cache: 'pip'
 
       - name: Set up vcpkg
         if: matrix.runs-on == 'windows-latest'
@@ -58,21 +57,17 @@ jobs:
           sudo dpkg --add-architecture i386
           sudo apt update || true
           sudo apt install -y libc6:i386 cmake ninja-build gcc-multilib g++-multilib libgl-dev:i386 libssl-dev:i386 zlib1g-dev:i386 libfreetype-dev:i386
-          python -m pip install --upgrade pip
-          pip install distutils
       - name: Build windows release
         if: matrix.runs-on == 'windows-latest'
         id: build-win
         run: |
-          python -m pip install --upgrade pip
-          pip install distutils
-          python ./scripts/BuildRelease.py --target ${{ matrix.target }} --build-type release --vs 2026 --toolset v143 --linux-compiler gcc-9 --out-dir ./_build_out --cmake-args="-DCMAKE_TOOLCHAIN_FILE=${{env.VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x86-windows-static" --github-actions
+          python ./scripts/BuildRelease.py --target ${{ matrix.target }} --build-type release --vs 2022 --toolset v143 --out-dir ./_build_out --cmake-args="-DCMAKE_TOOLCHAIN_FILE=${{env.VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x86-windows-static" --github-actions
 
       - name: Build linux release
         if: matrix.runs-on == 'ubuntu-latest'
         id: build-linux
         run: |
-          python ./scripts/BuildRelease.py --target ${{ matrix.target }} --build-type release --vs 2022 --toolset v143 --linux-compiler gcc-9 --out-dir ./_build_out --cmake-args="-DWARNINGS_ARE_ERRORS=ON" --github-actions
+          python ./scripts/BuildRelease.py --target ${{ matrix.target }} --build-type release --linux-compiler gcc --out-dir ./_build_out --cmake-args="-DWARNINGS_ARE_ERRORS=ON" --github-actions
 
       - name: Run tests
         run: |

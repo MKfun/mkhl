@@ -59,6 +59,8 @@ void LoadMenuDocument()
 	}
 	constructor.Bind("isInLevel", &isInGame);
 	m_basepanelDataModel = constructor.GetModelHandle();
+	const char *levelName = gEngfuncs.pfnGetLevelName();
+	isInGame = (levelName && levelName[0]) ? true : false;
 	s_pMenuDocument = RocketUI()->LoadDocumentFileIntoMenu("menu", "GAME", "rocketui/gameui/basepanel.rml", &s_reloadFuncs);
 	if (!s_pMenuDocument)
 	{
@@ -279,6 +281,18 @@ void RunFrame(float time, int screenWidth, int screenHeight)
 
 	if (screenWidth > 0 && screenHeight > 0)
 		g_pRocketUI->SetScreenSize(screenWidth, screenHeight);
+
+	if (s_bActive)
+	{
+		const char *levelName = gEngfuncs.pfnGetLevelName();
+		const bool inLevel = (levelName && levelName[0]) ? true : false;
+		if (inLevel != isInGame)
+		{
+			isInGame = inLevel;
+			if (m_basepanelDataModel)
+				m_basepanelDataModel.DirtyVariable("isInLevel");
+		}
+	}
 
 	// Only the menu context is owned by GameUI; the client updates the HUD.
 	Rml::Context *menuContext = g_pRocketUI->AccessMenuContext();

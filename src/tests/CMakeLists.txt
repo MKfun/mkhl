@@ -111,6 +111,10 @@ if( BUILD_TESTING )
 		WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/workdir"
 	)
 
-	set_tests_properties( client server PROPERTIES ENVIRONMENT "LD_LIBRARY_PATH=.:$ENV{LD_LIBRARY_PATH}")
+	if( PLATFORM_LINUX )
+		set_tests_properties( client server PROPERTIES ENVIRONMENT "LD_LIBRARY_PATH=.:$<TARGET_FILE_DIR:client>:$ENV{LD_LIBRARY_PATH}")
+	elseif( PLATFORM_WINDOWS )
+		set_tests_properties( client server PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:client>")
+	endif()
 
 endif()

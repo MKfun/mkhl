@@ -133,7 +133,7 @@ void CVGuiSystemModuleLoader::LoadPlatformModules(CreateInterfaceFn *factorylist
 		char *v11 = strrchr(dllPath, 46);
 		if ( v11 )
             *v11 = 0;
-        strncat(dllPath, "_linux.so", 512);
+        Q_strncat(dllPath, "_linux.so", sizeof(dllPath), COPY_ALL_CHARACTERS);
 #endif
 		g_pFullFileSystem->GetLocalCopy(dllPath);
         // load the dll

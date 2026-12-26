@@ -12,8 +12,10 @@ set( CMAKE_POSITION_INDEPENDENT_CODE ON )
 
 # Disable RPATH
 set( CMAKE_SKIP_BUILD_RPATH TRUE )
-set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--no-undefined")
-set(CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -Wl,--no-undefined")
+if( UNIX AND NOT APPLE )
+	set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--no-undefined")
+	set(CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -Wl,--no-undefined")
+endif()
 #-----------------------------------------------------------------
 # CMake modules
 #-----------------------------------------------------------------
@@ -572,9 +574,13 @@ if (MSVC)
 else()
 	set( CLIENT_COMPILE_FLAGS "")
 endif()
-if( NOT WIN32 )
+if( UNIX AND NOT APPLE )
 	# Find the shared RmlUi runtime next to the deployed client.
-	set( CLIENT_LINK_FLAGS "-Wl,-rpath,\$ORIGIN" )
+	set_target_properties( client PROPERTIES
+		SKIP_BUILD_RPATH FALSE
+		BUILD_WITH_INSTALL_RPATH TRUE
+		INSTALL_RPATH "$ORIGIN"
+	)
 endif()
 set_target_properties( client PROPERTIES
 	COMPILE_FLAGS "${CLIENT_COMPILE_FLAGS}"
@@ -609,9 +615,21 @@ target_compile_definitions( gameui PRIVATE
 	GAMEUI_EXPORTS
 	NO_STEAM
 	VERSION_SAFE_STEAM_API_INTERFACES
+	${COMMON_DEFINES}
 	${SOURCE_SDK_DEFINES}
 	${UPDATER_DEFINES}
 )
+
+if( WIN32 )
+	target_include_directories( gameui PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/external/SDL2/include
+	)
+	set( GAMEUI_PLAT_LIBS "" )
+	set( GAMEUI_COMPILE_FLAGS "/permissive" )
+else()
+	set( GAMEUI_PLAT_LIBS SDL2 )
+	set( GAMEUI_COMPILE_FLAGS "" )
+endif()
 
 target_link_libraries( gameui
 	rmlui_core
@@ -619,16 +637,20 @@ target_link_libraries( gameui
 	rmlui_lua
 	${SOURCE_SDK_LIBS}
 	LuaJIT::LuaJIT
-	SDL2
+	${GAMEUI_PLAT_LIBS}
 	Threads::Threads
 )
 
-set( GAMEUI_LINK_FLAGS "" )
-if( NOT WIN32 )
-	set( GAMEUI_LINK_FLAGS "-Wl,-rpath,\$ORIGIN" )
+if( UNIX AND NOT APPLE )
+	set_target_properties( gameui PROPERTIES
+		SKIP_BUILD_RPATH FALSE
+		BUILD_WITH_INSTALL_RPATH TRUE
+		INSTALL_RPATH "$ORIGIN"
+	)
 endif()
 set_target_properties( gameui PROPERTIES
-	LINK_FLAGS "${GAME_LINKER_FLAGS} ${GAMEUI_LINK_FLAGS}"
+	COMPILE_FLAGS "${GAMEUI_COMPILE_FLAGS}"
+	LINK_FLAGS "${GAME_LINKER_FLAGS}"
 	PREFIX ""
 	OUTPUT_NAME "gameui"
 )
@@ -919,8 +941,12 @@ if (MSVC)
 else()
 	set( ROCKETUI_COMPILE_FLAGS "")
 endif()
-if( NOT WIN32 )
-	set( ROCKETUI_LINK_FLAGS "-Wl,-rpath,\$ORIGIN" )
+if( UNIX AND NOT APPLE )
+	set_target_properties( rocketui PROPERTIES
+		SKIP_BUILD_RPATH FALSE
+		BUILD_WITH_INSTALL_RPATH TRUE
+		INSTALL_RPATH "$ORIGIN"
+	)
 endif()
 set_target_properties( rocketui PROPERTIES
 	COMPILE_FLAGS "${ROCKETUI_COMPILE_FLAGS}"

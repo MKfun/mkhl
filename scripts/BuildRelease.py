@@ -2,8 +2,6 @@
 
 import argparse
 import datetime
-import distutils
-import distutils.dir_util
 import os
 import shutil
 import subprocess
@@ -49,7 +47,11 @@ class PlatformWindows:
             args.extend(['-A', 'Win32'])
 
         args.extend(['-T', self.script.vs_toolset])
-        args.extend(["-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake", "-DVCPKG_TARGET_TRIPLET=x86-windows-static", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DWARNINGS_ARE_ERRORS=OFF"])
+        if not any(a.startswith('-DCMAKE_TOOLCHAIN_FILE=') for a in self.script.cmake_args):
+            args.append('-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake')
+        if not any(a.startswith('-DVCPKG_TARGET_TRIPLET=') for a in self.script.cmake_args):
+            args.append('-DVCPKG_TARGET_TRIPLET=x86-windows-static')
+        args.extend(['-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF', '-DWARNINGS_ARE_ERRORS=OFF'])
         return args
     
     def get_cmake_build_args(self):
@@ -128,9 +130,14 @@ class TargetClient:
         return ['client', 'test_client', 'gameui', 'rocketui']
 
     def get_file_list(self):
-        files = COMMON_FILES_TO_COPY
-        files.append(FileToCopy(self.script.paths.out_bin + 'client' + self.script.platform.get_dll_ext(),
-                                'valve_addon/cl_dlls/client' + self.script.platform.get_dll_ext()))
+        files = list(COMMON_FILES_TO_COPY)
+        ext = self.script.platform.get_dll_ext()
+        files.append(FileToCopy(self.script.paths.out_bin + 'client' + ext,
+                                'valve_addon/cl_dlls/client' + ext))
+        files.append(FileToCopy(self.script.paths.out_bin + 'gameui' + ext,
+                                'valve_addon/cl_dlls/gameui' + ext))
+        files.append(FileToCopy(self.script.paths.out_bin + 'rocketui' + ext,
+                                'valve_addon/cl_dlls/rocketui' + ext))
         files.append(FileToCopy('gamedir/resource', 'valve_addon/resource'))
         files.append(FileToCopy('gamedir/sound', 'valve_addon/sound'))
         files.append(FileToCopy('gamedir/sprites', 'valve_addon/sprites'))
@@ -139,10 +146,19 @@ class TargetClient:
         files.append(FileToCopy('gamedir/models', 'valve_addon/models'))
         files.append(FileToCopy('gamedir/events', 'valve_addon/events'))
         files.append(FileToCopy('gamedir/media', 'valve_addon/media'))
+        files.append(FileToCopy('gamedir/luascripts', 'valve_addon/luascripts'))
         files.append(FileToCopy('gamedir/rocketui', 'valve_addon/rocketui'))
         if get_platform_type() == 'windows':
-            files.append(FileToCopy(self.script.paths.out_bin + 'client.pdb',
-                                    'valve_addon/cl_dlls/client.pdb'))
+            for lib in ['rmlui.dll', 'rmlui_debugger.dll', 'rmlui_lua.dll']:
+                files.append(FileToCopy(self.script.paths.out_bin + lib,
+                                        'valve_addon/cl_dlls/' + lib))
+            for pdb in ['client.pdb', 'gameui.pdb', 'rocketui.pdb']:
+                files.append(FileToCopy(self.script.paths.out_bin + pdb,
+                                        'valve_addon/cl_dlls/' + pdb))
+        elif get_platform_type() == 'linux':
+            for lib in ['librmlui.so', 'librmlui_debugger.so', 'librmlui_lua.so']:
+                files.append(FileToCopy(self.script.paths.out_bin + lib,
+                                        'valve_addon/cl_dlls/' + lib))
 
         return files
 
@@ -157,7 +173,7 @@ class TargetServer:
         return ['hl', 'test_server', 'bugfixedapi_amxx']
 
     def get_file_list(self):
-        files = COMMON_FILES_TO_COPY
+        files = list(COMMON_FILES_TO_COPY)
         files.append(FileToCopy('gamedir/addons', 'valve_addon/addons'))
         files.append(FileToCopy('gamedir/delta.lst', 'valve_addon/delta.lst'))
         files.append(FileToCopy(self.script.paths.out_bin + 'hl' + self.script.platform.get_dll_ext(),
@@ -330,7 +346,7 @@ class BuildScript:
         # Set artifact name
         if args.ci:
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-                f.write('artifact_name=BugfixedHL-{}-{}-{}-{}'.format(
+                f.write('artifact_name=BugfixedHL-{}-{}-{}-{}\n'.format(
                     self.release_version.replace('+', '-'),
                     self.build_target_name,
                     get_platform_type(),
@@ -459,10 +475,10 @@ class BuildScript:
                     exit(1)
 
                 if os.path.isdir(src):
-                    distutils.dir_util.copy_tree(src, dst)
+                    shutil.copytree(src, dst, dirs_exist_ok=True)
                 else:
                     # Create parent dirs
-                    distutils.dir_util.mkpath(os.path.dirname(dst))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
 
                     # Copy file
                     shutil.copyfile(src, dst)

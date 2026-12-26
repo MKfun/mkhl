@@ -14,16 +14,13 @@ set(RMLUI_SVG_PLUGIN ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF)
 add_subdirectory( lunasvg )
 if (WIN32)
-    # set(LUA_LIBRARIES "etxternal/windows/luajit/lib/lua51.lib" CACHE PATH "" FORCE)
-    # set(LUA_INCLUDE_DIR "etxternal/linux/luajit/include/" CACHE PATH "" FORCE)
     add_subdirectory( windows/luajit )
     add_subdirectory( windows )
+    set(LUA_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/external/windows/luajit/include" CACHE PATH "" FORCE)
 else()
-    # set(LUA_LIBRARIES "etxternal/linux/luajit/lib/libluajit.a" CACHE PATH "" FORCE)
-    # set(LUA_INCLUDE_DIR "etxternal/linux/luajit/include/" CACHE PATH "" FORCE)
     add_subdirectory( linux/luajit )
+    set(LUA_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/external/linux/luajit/include" CACHE PATH "" FORCE)
 endif()
-set(LUA_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/external/linux/luajit/include" CACHE PATH "" FORCE)
 set(LUA_LIBRARIES "LuaJIT::LuaJIT" CACHE PATH "" FORCE)
 
 set(RMLUI_LUA_BINDINGS_LIBRARY "lua" CACHE STRING "" FORCE)
@@ -33,5 +30,17 @@ set(RMLUI_LUA_BINDINGS_LIBRARY "lua" CACHE STRING "" FORCE)
 set(BUILD_SHARED_LIBS ON)
 add_subdirectory( RmlUi )
 unset(BUILD_SHARED_LIBS)
+
+if( UNIX AND NOT APPLE )
+    foreach( _rml_target rmlui_core rmlui_debugger rmlui_lua )
+        if( TARGET ${_rml_target} )
+            set_target_properties( ${_rml_target} PROPERTIES
+                SKIP_BUILD_RPATH FALSE
+                BUILD_WITH_INSTALL_RPATH TRUE
+                INSTALL_RPATH "$ORIGIN"
+            )
+        endif()
+    endforeach()
+endif()
 
 set( SDL2_INCLUDE_FILES "${SDL2_INCLUDE_FILES}" PARENT_SCOPE )
