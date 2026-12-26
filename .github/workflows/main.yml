@@ -17,7 +17,7 @@ jobs:
   build:
     strategy:
       matrix:
-        runs-on: [windows-latest, ubuntu-latest]
+        runs-on: [windows-2022, ubuntu-latest]
         target: [client, server]
     
     # The type of runner that the job will run on
@@ -42,7 +42,7 @@ jobs:
           python-version: 3.13
 
       - name: Set up vcpkg
-        if: matrix.runs-on == 'windows-latest'
+        if: matrix.runs-on == 'windows-2022'
         uses: lukka/run-vcpkg@v11
         id: runvcpkg
         with:
@@ -58,7 +58,7 @@ jobs:
           sudo apt update || true
           sudo apt install -y libc6:i386 cmake ninja-build gcc-multilib g++-multilib libgl-dev:i386 libssl-dev:i386 zlib1g-dev:i386 libfreetype-dev:i386
       - name: Build windows release
-        if: matrix.runs-on == 'windows-latest'
+        if: matrix.runs-on == 'windows-2022'
         id: build-win
         run: |
           python ./scripts/BuildRelease.py --target ${{ matrix.target }} --build-type release --vs 2022 --toolset v143 --out-dir ./_build_out --cmake-args="-DCMAKE_TOOLCHAIN_FILE=${{env.VCPKG_ROOT}}/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x86-windows-static" --github-actions
@@ -82,7 +82,7 @@ jobs:
           path: ./_build_out/BugfixedHL-*.zip
 
       - name: Upload windows build result
-        if: matrix.runs-on == 'windows-latest'
+        if: matrix.runs-on == 'windows-2022'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.build-win.outputs.artifact_name }}
