@@ -11,7 +11,7 @@ find_library( DINPUT_LIB NAMES dinput8.lib PATHS ${CMAKE_SOURCE_DIR}/external/wi
 include( FindPackageHandleStandardArgs )
 find_package_handle_standard_args( DInput DEFAULT_MSG DINPUT_LIB )
 
-if( DINPUT_LIB )
+if( DINPUT_LIB AND NOT TARGET DInput )
 	add_library( DInput SHARED IMPORTED )
 	set_property( TARGET DInput PROPERTY IMPORTED_IMPLIB ${DINPUT_LIB} )
 	target_include_directories( DInput INTERFACE ${CMAKE_SOURCE_DIR}/external/windows/dinput/include )

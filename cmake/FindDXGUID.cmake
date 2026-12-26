@@ -11,7 +11,7 @@ find_library( DXGUID_LIB NAMES dxguid.lib PATHS ${CMAKE_SOURCE_DIR}/external/win
 include( FindPackageHandleStandardArgs )
 find_package_handle_standard_args( DXGUID DEFAULT_MSG DXGUID_LIB )
 
-if( DXGUID_LIB )
+if( DXGUID_LIB AND NOT TARGET DXGUID )
 	add_library( DXGUID SHARED IMPORTED )
 	set_property( TARGET DXGUID PROPERTY IMPORTED_IMPLIB ${DXGUID_LIB} )
 endif()

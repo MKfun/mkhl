@@ -8,7 +8,7 @@ find_library( VGUI1 NAMES vgui vgui${CMAKE_SHARED_LIBRARY_SUFFIX} PATHS ${vgui_D
 include( FindPackageHandleStandardArgs )
 find_package_handle_standard_args( vgui DEFAULT_MSG VGUI1 )
 
-if( VGUI1 )
+if( VGUI1 AND NOT TARGET vgui )
 	add_library( vgui SHARED IMPORTED )
 	
 	set_property( TARGET vgui PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/external/vgui/include )

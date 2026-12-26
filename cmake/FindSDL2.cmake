@@ -8,7 +8,7 @@ find_library( SDL2_LIB NAMES SDL2.lib libSDL2-2.0.0.dylib libSDL2-2.0.so.0 PATHS
 include( FindPackageHandleStandardArgs )
 find_package_handle_standard_args( SDL2 DEFAULT_MSG SDL2_LIB )
 
-if( SDL2_LIB )
+if( SDL2_LIB AND NOT TARGET SDL2 )
 	add_library( SDL2 SHARED IMPORTED )
 	
 	set_property( TARGET SDL2 PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/external/SDL2/include )
