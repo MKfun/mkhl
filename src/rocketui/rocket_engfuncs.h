@@ -10,4 +10,7 @@ extern cl_enginefunc_t gEngfuncs;
 // client-side hooks, so callers should pass the original cl_enginefunc_t.
 void RocketUI_SetEngineFuncs(const cl_enginefunc_t *pEngFuncs);
 
+// Returns true once RocketUI_SetEngineFuncs has been called with a non-null table.
+bool RocketUI_HasEngineFuncs();
+
 #endif // ROCKET_ENGFUNCS_H

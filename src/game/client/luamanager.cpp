@@ -9,6 +9,15 @@ lua_State *gLuaState = nullptr;
 
 extern cl_enginefunc_t gEngfuncs;
 
+namespace
+{
+int Lua_ClientGetEngineAPI(lua_State *L)
+{
+	lua_pushlightuserdata(L, &gEngfuncs);
+	return 1;
+}
+} // namespace
+
 void CLuaManager::initLua(lua_State *&state)
 {
 	if (!state)
@@ -26,6 +35,13 @@ void CLuaManager::initLua(lua_State *&state)
 	// The state can be owned by rocketui (GameUI initialises it first).
 	// Always configure the package path/searcher, even if it already exists.
 	RocketLua::ConfigurePackage(state);
+
+	// Fallback if rocketui was not loaded (e.g. standalone client Lua).
+	lua_getglobal(state, "rocketui_get_engine_api");
+	bool hasEngineGetter = lua_isfunction(state, -1) != 0;
+	lua_pop(state, 1);
+	if (!hasEngineGetter)
+		lua_register(state, "rocketui_get_engine_api", Lua_ClientGetEngineAPI);
 }
 
 void CLuaManager::shutdownLua(lua_State *&state)

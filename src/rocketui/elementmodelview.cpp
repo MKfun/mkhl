@@ -146,10 +146,30 @@ void ElementModelView::OnAttributeChange(const ElementAttributes &changed_attrib
 			m_fov = 179.0f;
 	}
 
+	bool remapChanged = false;
+	if (changed_attributes.count("topcolor") != 0)
+	{
+		m_topColor = GetAttribute<int>("topcolor", -1);
+		remapChanged = true;
+	}
+	if (changed_attributes.count("bottomcolor") != 0)
+	{
+		m_bottomColor = GetAttribute<int>("bottomcolor", -1);
+		remapChanged = true;
+	}
+
 	if (sourceChanged)
+	{
 		ReloadModel();
-	else if (changed_attributes.count("sequence") != 0)
-		ApplySequence();
+		m_model->SetRemapColors(m_topColor, m_bottomColor);
+	}
+	else
+	{
+		if (changed_attributes.count("sequence") != 0)
+			ApplySequence();
+		if (remapChanged)
+			m_model->SetRemapColors(m_topColor, m_bottomColor);
+	}
 
 	DirtyLayout();
 }

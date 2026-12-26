@@ -67,6 +67,8 @@ private:
 	float m_camY = 0.0f;
 	float m_camZ = -2.0f;
 	float m_fov = 50.0f;
+	int m_topColor = -1;
+	int m_bottomColor = -1;
 
 	// Degrees added to yaw when rotate="1".
 	float m_rotation = 0.0f;

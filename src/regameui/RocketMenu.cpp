@@ -42,14 +42,16 @@ void LoadMenuDocument()
 	if (!RocketUI() || !RocketUI()->IsInitialized())
 		return;
 
-	// Remove a stale document if the module was reloaded.
-	if (s_pMenuDocument)
-	{
-		s_pMenuDocument->Close();
-		s_pMenuDocument = nullptr;
-	}
+	Rml::Context *menuCtx = RocketUI()->AccessMenuContext();
+	if (!menuCtx)
+		return;
 
-	Rml::DataModelConstructor constructor = RocketUI()->AccessMenuContext()->CreateDataModel("basepanel_model");
+	if (s_pMenuDocument || m_basepanelDataModel)
+		UnloadMenuDocument();
+
+	menuCtx->RemoveDataModel("basepanel_model");
+
+	Rml::DataModelConstructor constructor = menuCtx->CreateDataModel("basepanel_model");
 	if (!constructor)
 	{
 		Error("Couldn't create datamodel for basepanel!\n");
@@ -70,8 +72,11 @@ void LoadMenuDocument()
 	if (s_bActive)
 	{
 		s_pMenuDocument->Show();
-		g_pRocketUI->SetActiveContext(g_pRocketUI->AccessMenuContext());
-		g_pRocketUI->SetInputContext(g_pRocketUI->AccessMenuContext());
+		s_pMenuDocument->PullToFront();
+		if (m_basepanelDataModel)
+			m_basepanelDataModel.DirtyVariable("isInLevel");
+		g_pRocketUI->SetActiveContext(menuCtx);
+		g_pRocketUI->SetInputContext(menuCtx);
 	}
 }
 
@@ -82,6 +87,13 @@ void UnloadMenuDocument()
 		s_pMenuDocument->Close();
 		s_pMenuDocument = nullptr;
 	}
+
+	if (RocketUI() && RocketUI()->IsInitialized())
+	{
+		if (Rml::Context *menuCtx = RocketUI()->AccessMenuContext())
+			menuCtx->RemoveDataModel("basepanel_model");
+	}
+	m_basepanelDataModel = nullptr;
 }
 
 } // namespace
@@ -233,14 +245,12 @@ void Activate()
 	if (s_pMenuDocument)
 		s_pMenuDocument->Show();
 	const char *levelName = gEngfuncs.pfnGetLevelName();
-	if (levelName && levelName[0])
-	{
-		isInGame = 1;
-	}
+	isInGame = (levelName && levelName[0]) ? true : false;
 	g_pRocketUI->SetActiveContext(g_pRocketUI->AccessMenuContext());
 	g_pRocketUI->SetInputContext(g_pRocketUI->AccessMenuContext());
 	g_pRocketUI->DenyInputToGame(true, "GameUI Menu");
-	m_basepanelDataModel.DirtyVariable("isInLevel");
+	if (m_basepanelDataModel)
+		m_basepanelDataModel.DirtyVariable("isInLevel");
 }
 
 void Deactivate()

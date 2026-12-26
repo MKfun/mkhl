@@ -6,18 +6,43 @@
 			require("gameui.scripts.populate_models_logos")
 			require("gameui.scripts.cvar_controls")
 			require("gameui.scripts.kb_settings")
-			local cvar = pcall(require, "hltypes.engine.cvar")
-			function OnDocumentLoad(doc)
+			require("gameui.scripts.video_settings")
+
+			function refresh_all_settings(doc)
+				if not doc then
+					return
+				end
 				populate_logo_select(doc, "logo_select")
 				populate_model_select(doc, "model_select")
 				populate_binds(doc)
+				populate_video_settings(doc)
+				update_all_cvars(doc)
+				update_gsx_button(doc)
+				set_settings_status(doc, "")
+			end
+
+			function apply_all_settings(doc)
+				if not doc then
+					return
+				end
+				apply_all_cvars(doc)
+				local restarted = apply_video_settings(doc)
+				if restarted then
+					set_settings_status(doc, "Restarting to apply video settings...")
+				else
+					set_settings_status(doc, "Settings applied")
+				end
+			end
+
+			function OnDocumentLoad(doc)
+				refresh_all_settings(doc)
 			end
 		</script>
 	</head>
 	<body onload="OnDocumentLoad(document)" onkeydown="on_keybind_keydown(event, document)" data-model="basepanel_model">
 		<tabset id="menu_tabs">
 			<tab>Welcome</tab>
-			<tab>Settings</tab>
+			<tab onclick="refresh_all_settings(element.owner_document)">Settings</tab>
 			<tab>Advanced</tab>
 
 			<panel id="welcome" data-class-opaque="isInLevel">
@@ -32,164 +57,267 @@
 					</div>
 				</div>
 				<div class="list">
-                    <ul>
-                        <li onclick="rocketui_command('OpenServerBrowser')">Servers</li>
-                        <li onclick="rocketui_command('CreateServerDialog')">Connect</li>
-                        <li onclick="rocketui_command('CreateServerDialog')">Create Server</li>
-                        <li onclick="rocketui_command('OnQuitGame')">Exit</li>
-                    </ul>
+					<ul>
+						<li onclick="rocketui_command('OpenServerBrowser')">Servers</li>
+						<li onclick="rocketui_command('CreateServerDialog')">Connect</li>
+						<li onclick="rocketui_command('CreateServerDialog')">Create Server</li>
+						<li onclick="rocketui_command('OnQuitGame')">Exit</li>
+					</ul>
 				</div>
 			</panel>
 
 			<panel id="settings">
+				<div class="settingsbuttons">
+					<button class="btn-primary" onclick="apply_all_settings(element.owner_document)">Apply settings</button>
+					<button onclick="refresh_all_settings(element.owner_document)">Reset</button>
+					<button onclick="rocketui_command('OpenOptionsDialog')">Legacy settings</button>
+					<button id="gsxbutton" onclick="rocketui_command('OnGSXOptions')">GSX settings</button>
+					<span id="settings_status" class="settings-status"></span>
+				</div>
+
 				<tabset id="settings_tabs">
-					<tab onclick="update_all_cvars(element.owner_document)">Keyboard</tab>
-					<tab onclick="update_all_cvars(element.owner_document)">Mouse</tab>
-					<tab onclick="update_all_cvars(element.owner_document)">Audio</tab>
-					<tab onclick="update_all_cvars(element.owner_document)">Video</tab>
-					<tab onclick="update_all_cvars(element.owner_document)">Multiplayer</tab>
+					<tab onclick="populate_binds(element.owner_document)">Keyboard</tab>
+					<tab>Mouse</tab>
+					<tab>Audio</tab>
+					<tab>Video</tab>
+					<tab>Multiplayer</tab>
+
 					<panel id="keysettings">
-					<div id="bindLst"></div>
+						<div class="kb-toolbar">
+							<span class="kb-hint">Click an action to rebind it. Key bindings apply immediately.</span>
+							<button class="kb-defaults-btn" onclick="restore_default_binds(element.owner_document)">Use defaults</button>
+						</div>
+						<div id="bindLst"></div>
 					</panel>
-					<panel id="mousesettings" class="list">
-						<ul>
+
+					<panel id="mousesettings">
+						<ul class="setlist">
 							<li>
-								<label>Filter mouse</label>
-								<input type=checkbox></input>
+								<h3>Sensitivity</h3>
+								<ul>
+									<li>
+										<h4>Mouse sensitivity</h4>
+										<cvar-slider cvar="sensitivity" min="0.1" max="20" step="0.1" decimals="1" editable="1" id="sensitivity" />
+									</li>
+									<li>
+										<h4>Zoom sensitivity ratio</h4>
+										<cvar-slider cvar="zoom_sensitivity_ratio" min="0.1" max="3" step="0.05" decimals="2" editable="1" id="zoom_sensitivity_ratio" />
+									</li>
+								</ul>
 							</li>
+							<hr />
 							<li>
-								<label>Reverse mouse</label>
-								<cvar_checkbox cvar="m_pitch" label="Reverse mouse" />
-							</li>
-							<li>
+								<h3>Options</h3>
+								<ul>
+									<li>
+										<h4>Raw mouse input</h4>
+										<cvar-checkbox cvar="m_rawinput" />
+									</li>
+									<li>
+										<h4>Reverse mouse</h4>
+										<cvar-checkbox cvar="m_pitch" negate="1" />
+									</li>
+									<li>
+										<h4>Mouse filter</h4>
+										<cvar-checkbox cvar="m_filter" />
+									</li>
+									<li>
+										<h4>Auto-Aim</h4>
+										<cvar-checkbox cvar="sv_aim" />
+									</li>
+								</ul>
 							</li>
 						</ul>
 					</panel>
-					<panel id="sndsettings" style="flex-direction: column; justify-content: space-between;">
-					<ul class="setlist">
-						<li>
-							<h3>Volume</h3>
-							<ul>
+
+					<panel id="sndsettings">
+						<ul class="setlist">
 							<li>
-							<h4>Main volume</h4>
-							<cvar-slider cvar="volume" min="0" max="2" step="0.1" id="volume"></cvar-slider>
+								<h3>Volume</h3>
+								<ul>
+									<li>
+										<h4>Main volume</h4>
+										<cvar-slider cvar="volume" min="0" max="2" step="0.05" decimals="2" id="volume" />
+									</li>
+									<li>
+										<h4>Suit volume</h4>
+										<cvar-slider cvar="suitvolume" min="0" max="2" step="0.05" decimals="2" id="suitvolume" />
+									</li>
+									<li>
+										<h4>Music volume</h4>
+										<cvar-slider cvar="mp3volume" min="0" max="1" step="0.05" decimals="2" id="mp3volume" />
+									</li>
+								</ul>
 							</li>
+							<hr />
 							<li>
-							<h4>Suit volume</h4>
-							<cvar-slider cvar="suitvolume" min="0" max="2" step="0.1" id="suitvolume"></cvar-slider>
+								<h3>Quality</h3>
+								<ul>
+									<li>
+										<h4>Enable EAX</h4>
+										<cvar-checkbox cvar="s_eax" />
+									</li>
+									<li>
+										<h4>Enable A3D</h4>
+										<cvar-checkbox cvar="s_a3d" />
+									</li>
+									<li>
+										<h4>High quality sound</h4>
+										<cvar-checkbox cvar="hisound" />
+									</li>
+								</ul>
 							</li>
+							<hr />
 							<li>
-							<h4>Music volume</h4>
-							<cvar-slider cvar="mp3volume" min="0" max="1" step="0.1" id="mp3volume"></cvar-slider>
+								<h3>Voice</h3>
+								<ul>
+									<li>
+										<h4>Enable voice</h4>
+										<cvar-checkbox cvar="voice_modenable" />
+									</li>
+									<li>
+										<h4>Voice receive volume</h4>
+										<cvar-slider cvar="voice_scale" min="0" max="1" step="0.05" decimals="2" id="voice_scale" />
+									</li>
+								</ul>
 							</li>
-							</ul>
-						</li>
-						<hr />
-						<li>
-							<h3>Quality</h3>
-							<ul>
-							<li>
-							<h4>Enable EAX</h4>
-							<cvar-checkbox cvar="s_eax">
-								<label class="tgl-btn" for="cb3-8">
-									<span class="label-off">OFF</span>
-									<span class="label-on">ON</span>
-								</label>
-							</cvar-checkbox>
-							</li>
-							<li>
-							<h4>Enable A3D</h4>
-							<cvar-checkbox cvar="s_a3d">
-								<label class="tgl-btn" for="cb3-8">
-									<span class="label-off">OFF</span>
-									<span class="label-on">ON</span>
-								</label>
-							</cvar-checkbox>
-							</li>
-							<li>
-							<h4>HQ Sound (whatever this does)</h4>
-							<cvar-checkbox cvar="hisound">
-								<label class="tgl-btn" for="cb3-8">
-									<span class="label-off">OFF</span>
-									<span class="label-on">ON</span>
-								</label>
-							</cvar-checkbox>
-							</li>
-							</ul>
-						</li>
-					</ul>
-					<p>* Uses Miles Sound System. <br />Copyright © 1991-2001 by RAD Game Tools, Inc.
-					</p>
-					<p>
-					* MPEG Layer-3 playback supplied with the Miles Sound System from<br />RAD Game Tools, Inc. MPEG Layer-3 audio compression technology<br />licensed by Fraunhofer IIS and THOMSON multimedia.
-					</p>
+						</ul>
+						<div class="settings-footnote">
+							<p>* Uses Miles Sound System. Copyright © 1991-2001 by RAD Game Tools, Inc.</p>
+							<p>* MPEG Layer-3 playback supplied with the Miles Sound System from RAD Game Tools, Inc. MPEG Layer-3 audio compression technology licensed by Fraunhofer IIS and THOMSON multimedia.</p>
+						</div>
 					</panel>
+
 					<panel id="videosettings">
+						<ul class="setlist">
+							<li>
+								<h3>Display</h3>
+								<ul>
+									<li>
+										<h4>Renderer</h4>
+										<select id="video_renderer"></select>
+									</li>
+									<li>
+										<h4>Aspect ratio</h4>
+										<select id="video_aspect"></select>
+									</li>
+									<li>
+										<h4>Resolution</h4>
+										<select id="video_resolution"></select>
+									</li>
+									<li>
+										<h4>Run in a window</h4>
+										<div id="video_windowed" class="toggle-control"></div>
+									</li>
+								</ul>
+							</li>
+							<hr />
+							<li>
+								<h3>Picture</h3>
+								<ul>
+									<li>
+										<h4>Brightness</h4>
+										<cvar-slider cvar="brightness" min="0" max="2" step="0.05" decimals="2" id="brightness" />
+									</li>
+									<li>
+										<h4>Gamma</h4>
+										<cvar-slider cvar="gamma" min="1" max="3" step="0.05" decimals="2" id="gamma" />
+									</li>
+								</ul>
+							</li>
+							<hr />
+							<li>
+								<h3>Content</h3>
+								<ul>
+									<li>
+										<h4>Detail textures</h4>
+										<cvar-checkbox cvar="r_detailtextures" />
+									</li>
+									<li>
+										<h4>Original models</h4>
+										<div id="video_original_models" class="toggle-control"></div>
+									</li>
+									<li>
+										<h4>Allow custom addon content</h4>
+										<div id="video_addons" class="toggle-control"></div>
+									</li>
+								</ul>
+							</li>
+						</ul>
+						<div class="settings-footnote">
+							<p id="video_notice">* Changing renderer, resolution, window mode, or content options restarts the game.</p>
+						</div>
 					</panel>
-					<panel id="multisettings" >
-					<ul class="multilist">
-						<li>
-							<h3>Spray</h3>
-							<ul>
+
+					<panel id="multisettings">
+						<ul class="multilist">
 							<li>
-							<h4>Logo</h4>
-							<select cvar="cl_logofile" id="logo_select"></select>
+								<h3>Profile</h3>
+								<ul>
+									<li>
+										<h4>Nickname</h4>
+										<cvar-string cvar="name" placeholder="Player" maxlength="31" id="player_name" />
+									</li>
+									<li>
+										<h4>High quality models</h4>
+										<cvar-checkbox cvar="cl_himodels" />
+									</li>
+								</ul>
 							</li>
+							<hr />
 							<li>
-							<h4>Color</h4>
-								<select cvar="cl_logocolor" name="resolution" id="res_select">
-									<option value="Orange">Orange</option>
-									<option value="Yellow" selected>Yellow</option>
-									<option value="Blue">Blue</option>
-									<option value="Ltblue">Ltblue</option>
-									<option value="Green" selected>Green</option>
-									<option value="Red">Red</option>
-									<option value="Brown">Brown</option>
-									<option value="Ltgray" selected>Ltgray</option>
-									<option value="Dkgray">Dkgray</option>
-								</select>
+								<h3>Player Model</h3>
+								<ul>
+									<li>
+										<h4>Model</h4>
+										<select cvar="model" id="model_select"></select>
+									</li>
+									<li>
+										<h4>Top Color</h4>
+										<cvar-slider cvar="topcolor" min="0" max="255" step="1" decimals="0" id="topcolor" />
+									</li>
+									<li>
+										<h4>Bottom Color</h4>
+										<cvar-slider cvar="bottomcolor" min="0" max="255" step="1" decimals="0" id="bottomcolor" />
+									</li>
+								</ul>
 							</li>
-							</ul>
-						</li>
-						<hr />
-						<li>
-							<h3>Player Model</h3>
-							<ul>
+							<hr />
 							<li>
-							<h4>Model</h4>
-							<select cvar="model" id="model_select"></select>
+								<h3>Spray</h3>
+								<ul>
+									<li>
+										<h4>Logo</h4>
+										<select cvar="cl_logofile" id="logo_select"></select>
+									</li>
+									<li>
+										<h4>Color</h4>
+										<select cvar="cl_logocolor" id="logo_color_select">
+											<option value="Orange">Orange</option>
+											<option value="Yellow">Yellow</option>
+											<option value="Blue">Blue</option>
+											<option value="Ltblue">Ltblue</option>
+											<option value="Green">Green</option>
+											<option value="Red">Red</option>
+											<option value="Brown">Brown</option>
+											<option value="Ltgray">Ltgray</option>
+											<option value="Dkgray">Dkgray</option>
+										</select>
+									</li>
+									<li>
+										<h4>Preview</h4>
+										<div class="spray-preview-box">
+											<img id="spray_preview" class="spray-preview-img" />
+										</div>
+									</li>
+								</ul>
 							</li>
-							<li>
-							<h4>Top Color</h4>
-							<cvar-slider type="range" cvar="topcolor" min="0" max="255" step="1" id="topcolor"></cvar-slider>
-							</li>
-							<li>
-							<h4>Bottom Color</h4>
-							<cvar-slider type="range" cvar="bottomcolor" min="0" max="255" step="1" id="bottomcolor"></cvar-slider>
-							</li>
-							<li>
-							</li>
-							</ul>
-						</li>
-						<hr />
-						<li>
-							<h3>Other...</h3>
-							<ul>
-							<li>
-							<h4>Nickname</h4>
-							   <input type="text" placeholder="<your nickname>" maxlength="24" autofocus />
-							</li>
-							</ul>
-						</li>
-					</ul>
-					<modelview id="playermodel" src="models/player/skeleton/skeleton.mdl" sequence="idle" rotate="1" scale="2.3"/>
+						</ul>
+						<div class="model-preview-col">
+							<modelview id="playermodel" src="models/player/gordon/gordon.mdl" sequence="idle" rotate="1" scale="2.3" />
+						</div>
 					</panel>
 				</tabset>
-				<div class="settingsbuttons">
-					<button>Apply settings</button>
-					<button onclick="rocketui_command('OpenOptionsDialog')">Open legacy settings</button>
-					<button id="gsxbutton" onclick="rocketui_command('OnGSXOptions')">Open GSX settings</button>
-				</div>
 			</panel>
 
 			<panel id="advanced">
@@ -204,16 +332,17 @@
 		</tabset>
 		<div class="footer"></div>
 
-		<div id="keybind_modal" class="keybind-modal">
+		<div id="keybind_modal" class="keybind-modal" onmousedown="on_keybind_mousedown(event, document)" onmousescroll="on_keybind_mousescroll(event, document)">
 			<div class="keybind-modal-dialog">
 				<h2 class="keybind-modal-title">Rebind key</h2>
 				<p class="keybind-modal-text">Press a key to assign to:</p>
 				<p id="keybind_modal_label" class="keybind-modal-command"></p>
-				<p class="keybind-modal-hint">Press Escape or click Cancel to abort.</p>
-				<button class="keybind-modal-cancel" onclick="cancel_rebind(document)">Cancel</button>
+				<p class="keybind-modal-hint">Press any key, mouse button, or scroll wheel. Press Escape to cancel.</p>
+				<div class="keybind-modal-actions">
+					<button class="keybind-modal-cancel" onmousedown="event:StopPropagation()" onclick="clear_rebind(document)">Clear key</button>
+					<button class="keybind-modal-cancel" onmousedown="event:StopPropagation()" onclick="cancel_rebind(document)">Cancel</button>
+				</div>
 			</div>
 		</div>
-
 	</body>
-
 </rml>

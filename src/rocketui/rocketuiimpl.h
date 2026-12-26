@@ -14,6 +14,7 @@
 #pragma pop_macro("Assert")
 
 typedef struct lua_State lua_State;
+class IGameUIFuncs;
 
 class RocketUIImpl : public IRocketUI
 {
@@ -67,6 +68,7 @@ public:
 	Rml::Context *GetCurrentContext() { return m_ctxCurrent; }
 	Rml::Context *GetActiveInputContext();
 	float GetTime() const { return m_fTime; }
+	IGameUIFuncs *GetGameUIFuncs() const { return m_pGameUIFuncs; }
 
 private:
 	bool LoadFont(const char *filepath, const char *fontName, const char *path);
@@ -106,6 +108,7 @@ private:
 
 	RocketUICommandCallback m_menuCommandCallback = nullptr;
 	void *m_menuCommandUser = nullptr;
+	IGameUIFuncs *m_pGameUIFuncs = nullptr;
 };
 
 #endif // KISAKSTRIKE_ROCKETUI_H

@@ -175,7 +175,7 @@
 			font-size: 24dp;
 			color: #e4e9f0;
 		}
-		tabset#menu_tabs tabs
+		tabset#menu_tabs > tabs
 		{
 			display: flex;
 			flex-direction: row;
@@ -185,7 +185,7 @@
 			height: 48dp;
 			border-bottom: 2px #3a3e43;
 		}
-		tabset#menu_tabs tab
+		tabset#menu_tabs > tabs > tab
 		{
 			display: block;
 			margin-right: 4dp;
@@ -195,17 +195,17 @@
 			cursor: pointer;
 			transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
 		}
-		tabset#menu_tabs tab:hover
+		tabset#menu_tabs > tabs > tab:hover
 		{
 			color: #e4e9f0;
 			background-color: #3a3e43;
 		}
-		tabset#menu_tabs tab:selected
+		tabset#menu_tabs > tabs > tab:selected
 		{
 			color: #2a2e33;
 			background-color: #e4e9f0;
 		}
-		tabset#menu_tabs panels
+		tabset#menu_tabs > panels
 		{
 			display: block;
 			position: absolute;
@@ -213,10 +213,8 @@
 			right: 0dp;
 			bottom: 100dp;
 			left: 0dp;
-			height: 100%;
-			/*overflow: auto; */
 		}
-		tabset#menu_tabs panel
+		tabset#menu_tabs > panels > panel
 		{
 			display: block;
 			padding: 0dp 24dp;
@@ -226,9 +224,20 @@
 			transform: translateX(12dp);
 			transition: opacity 0.25s cubic-out, transform 0.25s cubic-out;
 		}
-		tabset#menu_tabs panel:selected {
+		tabset#menu_tabs > panels > panel:selected {
 			opacity: 1;
 			transform: translateX(0dp);
+		}
+		tabset#menu_tabs > panels > panel#settings
+		{
+			position: absolute;
+			top: 0dp;
+			right: 0dp;
+			bottom: 0dp;
+			left: 0dp;
+			display: flex;
+			flex-direction: column;
+			padding: 0dp 24dp;
 		}
 		scrollbarvertical
 		{
@@ -292,12 +301,13 @@
 		{
 			display: block;
 			position: relative;
+			flex: 1 1 auto;
+			min-height: 0dp;
 			width: 100%;
-			height: 100%;
 			font-family: "Funnel Display";
 			font-size: 24dp;
 			color: #e4e9f0;
-			padding-top: 25dp;
+			padding-top: 12dp;
 		}
 		tabset#settings_tabs tabs
 		{
@@ -332,77 +342,199 @@
 		{
 			display: block;
 			position: absolute;
-			top: 120dp;
+			top: 64dp;
 			right: 0dp;
-			bottom: 100dp;
+			bottom: 0dp;
 			left: 0dp;
-			height: 100%;
-/* 			overflow: auto; */
+			overflow-y: auto;
 		}
 		tabset#settings_tabs panel
 		{
 			color: #e4e9f0;
 			display: flex;
-			padding: 0dp 24dp;
+			flex-direction: column;
+			padding: 8dp 24dp 16dp 24dp;
 			font-family: "Funnel Display";
 			font-size: 18dp;
+			box-sizing: border-box;
 		}
-/*
-	input.checkbox {
-    display: inline-block;
-    width: 16dp;
-    height: 16dp;
-    background-color: #2b2b2b;
-    border: 2dp #666666;
-    vertical-align: middle;
-}
-
-input.checkbox:hover {
-    border-color: #999999;
-}
-
-input.checkbox:checked {
-    background-color: #4caf50;
-    border-color: #4caf50;
-}
-
-input.checkbox:disabled {
-    opacity: 0.5;
-}*/
-
+		tabset#settings_tabs panel#multisettings
+		{
+			flex-direction: row;
+			align-items: flex-start;
+			justify-content: space-between;
+		}
 hr {
-	border: 1dp #666666;
-	border-width: 100%;
+	height: 0dp;
+	border-top: 1dp #3a3e43;
+	margin: 12dp 0dp;
 	width: 100%;
 }
+.setlist
+{
+	width: 100%;
+	max-width: 780dp;
+}
+
 .multilist
 {
-	width: 50%;
+	width: 55%;
+}
+
+.model-preview-col
+{
+	width: 42%;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+}
+
+.spray-preview-box
+{
+	width: 96dp;
+	height: 96dp;
+	padding: 8dp;
+	box-sizing: border-box;
+	background-color: #202428;
+	border: 1dp #3a3e43;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.spray-preview-img
+{
+	width: 100%;
 	height: 100%;
 }
 
 h3
 {
-	font-size: 36dp;
+	font-family: "Funnel Display";
+	font-size: 32dp;
+	color: #e4e9f0;
+	margin: 12dp 0dp 6dp 0dp;
 }
 h4
 {
-	font-size: 28dp;
+	font-family: "Funnel Display";
+	font-size: 22dp;
+	margin: 0dp;
+	color: #e4e9f0c0;
 }
 ul > li > ul > li
 {
 	display: flex;
 	justify-content: space-between;
-	padding-top: 10dp;
-	padding-bottom: 10dp;
+	align-items: center;
+	padding-top: 8dp;
+	padding-bottom: 8dp;
+}
+
+.slider-control
+{
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.slider-value
+{
+	width: 56dp;
+	margin-left: 12dp;
+	text-align: right;
+	font-family: "Funnel Display";
+	font-size: 18dp;
+	color: #e4e9f0c0;
+}
+
+input.text.slider-value-input
+{
+	width: 72dp;
+	height: 30dp;
+	margin-left: 12dp;
+	padding: 2dp 8dp;
+	text-align: right;
+	font-family: "Funnel Display";
+	font-size: 16dp;
+}
+
+.kb-toolbar
+{
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 16dp;
+	padding-bottom: 8dp;
+	border-bottom: 1dp #3a3e43;
+}
+
+.kb-hint
+{
+	font-family: "Lato";
+	font-size: 15dp;
+	color: #e4e9f080;
+}
+
+.kb-defaults-btn
+{
+	font-family: "Funnel Display";
+	font-size: 18dp;
+	padding: 6dp 16dp;
+	color: #e4e9f080;
+	cursor: pointer;
+	transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
+}
+
+.kb-defaults-btn:hover
+{
+	color: #e4e9f0;
+	background-color: #3a3e43;
+}
+
+.kb-defaults-btn:active
+{
+	color: #2a2e33;
+	background-color: #e4e9f0;
+}
+
+.settings-footnote
+{
+	margin-top: 16dp;
+	font-family: "Lato";
+	font-size: 13dp;
+	color: #e4e9f080;
+}
+
+.settings-footnote p
+{
+	margin: 4dp 0dp;
 }
 
 
 select {
-    width: 200px;
-    height: 30px;
-    padding: 4px 8px;
-    background-color: #202428
+    width: 240dp;
+    height: 34dp;
+    padding: 4dp 10dp;
+    box-sizing: border-box;
+    background-color: #202428;
+    border: 1dp #3a3e43;
+    color: #e4e9f0;
+    font-family: "Funnel Display";
+    font-size: 18dp;
+    cursor: pointer;
+    transition: background-color 0.15s quadratic-out, border-color 0.15s quadratic-out;
+}
+
+select:hover {
+    background-color: #3a3e43;
+    border-color: #4a4f55;
+}
+
+select:disabled {
+    opacity: 0.45;
+    color: #e4e9f040;
 }
 
 /* Text area showing the currently selected item */
@@ -413,61 +545,75 @@ select selectvalue {
 
 /* The dropdown arrow button */
 select selectarrow {
-    width: 20px;
+    width: 24dp;
     height: 100%;
     background-color: #3a3e43;
-    margin: 0;
+    margin: 0dp;
+    transition: background-color 0.15s quadratic-out;
+}
+
+select:hover selectarrow {
+    background-color: #4a4f55;
 }
 
 /* The popup container holding the options */
 select selectbox {
-    background-color: #222;
-    border: 1px #666;
-    margin-top: 2px;
+    background-color: #202428;
+    border: 1dp #4a4f55;
+    margin-top: 2dp;
 }
 
 /* Individual options inside the popup */
 select selectbox option {
-    padding: 4px 8px;
+    padding: 6dp 10dp;
     width: 100%;
+    color: #e4e9f0c0;
+    font-family: "Funnel Display";
+    font-size: 16dp;
+    transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
 }
 
 select selectbox option:hover {
-    background-color: #3a6ea5;
+    background-color: #3a3e43;
+    color: #e4e9f0;
 }
 
 /* Currently selected option in the open list */
 select selectbox option:checked {
-    font-weight: bold;
+    background-color: #e4e9f0;
+    color: #2a2e33;
 }
 
 input.range {
-    width: 300dp;
-    height: 20dp;
+    width: 260dp;
+    height: 24dp;
     vertical-align: middle;
+    cursor: pointer;
 }
 
 input.range slidertrack {
     height: 6dp;
     background-color: #202428;
-    border-radius: 3dp;
-    border: 7dp transparent;
+    border: 9dp transparent;
     background-clip: padding-box;
 }
 
 /* Заполненная часть прогресса */
 input.range sliderprogress {
     height: 6dp;
-    background-color: #4a4f55;
-    border-radius: 3dp;
+    background-color: #e4e9f080;
 }
 
 /* Бегунок (ползунок) */
 input.range sliderbar {
-    width: 16dp;
-    height: 16dp;
+    width: 12dp;
+    height: 20dp;
     background-color: #e4e9f0;
-    border-radius: 8dp;
+    transition: background-color 0.15s quadratic-out;
+}
+
+input.range sliderbar:hover {
+    background-color: #ffffff;
 }
 
 /* Скрываем боковые стрелки, характерные для скроллбаров */
@@ -478,123 +624,175 @@ input.range sliderarrowinc {
 
 input.text {
     display: inline-block;
-    width: 200px;
-    height: 24px;
-    padding: 4px 8px;
-    background-color: #222;
-    border: 1px #555;
-    color: #fff;
+    width: 240dp;
+    height: 34dp;
+    padding: 4dp 10dp;
+    box-sizing: border-box;
+    background-color: #202428;
+    border: 1dp #3a3e43;
+    color: #e4e9f0;
+    font-family: "Funnel Display";
+    font-size: 18dp;
     cursor: text;
+    transition: border-color 0.15s quadratic-out, background-color 0.15s quadratic-out;
+}
+
+input.text:hover {
+    border-color: #4a4f55;
 }
 
 input.text:focus {
-    border-color: #00aaff;
+    background-color: #2a2e33;
+    border-color: #e4e9f0;
 }
 
 input.text:disabled {
-    background-color: #111;
-    color: #666;
+    opacity: 0.45;
+    color: #e4e9f040;
 }
 
 .settingsbuttons
 {
+	flex: 0 0 auto;
 	display: flex;
+	flex-direction: row;
+	align-items: center;
 	justify-content: flex-start;
+	padding: 12dp 0dp 10dp 0dp;
+	border-bottom: 1dp #3a3e43;
 }
 .settingsbuttons > button
 {
 	font-family: "Funnel Display";
+	font-size: 20dp;
 	display: block;
-	margin-right: 4dp;
+	margin-right: 8dp;
 	padding: 0dp 20dp;
-	line-height: 44dp;
+	line-height: 40dp;
 	color: #e4e9f080;
 	cursor: pointer;
 	transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
 }
-
+.settingsbuttons > button.btn-primary
+{
+	color: #2a2e33;
+	background-color: #e4e9f0;
+}
+.settingsbuttons > button.btn-primary:hover
+{
+	color: #2a2e33;
+	background-color: #ffffff;
+}
 .settingsbuttons > button:hover
 {
 	color: #e4e9f0;
 	background-color: #3a3e43;
 }
-.settingsbuttons > button:selected
+.settingsbuttons > button:active
 {
 	color: #2a2e33;
 	background-color: #e4e9f0;
 }
+.settings-status
+{
+	margin-left: 12dp;
+	font-family: "Funnel Display";
+	font-size: 16dp;
+	color: #e4e9f0c0;
+}
+.is-hidden
+{
+	display: none;
+}
 #playermodel
 {
     width: 312dp;
-    height: 600dp;
+    height: 480dp;
 }
 
-/*cvar-checkbox {
+cvar-checkbox,
+cvar-slider,
+cvar-string,
+.toggle-control
+{
 	display: inline-block;
 }
 
-/* Скрываем стандартный чекбокс RmlUI
-cvar-checkbox input.tgl {
-	display: none;
+cvar-checkbox,
+.toggle-control
+{
+	cursor: pointer;
 }
 
-cvar-checkbox .tgl-btn {
+.tgl-btn {
 	display: block;
 	position: relative;
-	width: 64px;
-	height: 32px;
+	width: 68dp;
+	height: 30dp;
 	cursor: pointer;
 	overflow: hidden;
 	transform: skew(-10deg, 0deg);
-	transition: background-color 0.2s cubic-in-out;
-	font-family: sans-serif;
-	background-color: #888888;
+	background-color: #202428;
+	border: 1dp #3a3e43;
+	font-family: "Funnel Display";
+	transition: background-color 0.15s quadratic-out, border-color 0.15s quadratic-out;
 }
 
-cvar-checkbox .tgl-btn span {
+.tgl-btn:hover {
+	background-color: #3a3e43;
+	border-color: #4a4f55;
+}
+
+.tgl-btn span {
 	display: block;
 	position: absolute;
 	top: 0;
 	width: 100%;
-	height: 32px;
-	line-height: 32px;
+	height: 30dp;
+	line-height: 30dp;
 	text-align: center;
-	font-weight: bold;
-	font-size: 12px;
-	color: #ffffff;
+	font-size: 14dp;
+	color: #e4e9f080;
 	transform: skew(10deg, 0deg);
-	transition: left 0.2s cubic-in-out, opacity 0.2s cubic-in-out;
+	transition: left 0.15s quadratic-out, opacity 0.15s quadratic-out, color 0.15s quadratic-out;
 }
 
-/* Состояние OFF (чекбокс не отмечен) */
-cvar-checkbox .tgl-btn .label-off {
-	left: 0px;
+.tgl-btn .label-off {
+	left: 0dp;
 	opacity: 1.0;
 }
 
-cvar-checkbox .tgl-btn .label-on {
-	left: 64px;
+.tgl-btn .label-on {
+	left: 68dp;
 	opacity: 0.0;
 }
 
-/* Состояние ON — переключается через класс .is-checked */
-cvar-checkbox .tgl-btn.is-checked {
-	background-color: #86d993;
+.tgl-btn.is-checked {
+	background-color: #e4e9f0;
+	border: 1dp #e4e9f0;
 }
 
-cvar-checkbox .tgl-btn.is-checked .label-off {
-	left: -64px;
+.tgl-btn.is-checked:hover {
+	background-color: #ffffff;
+	border-color: #ffffff;
+}
+
+.tgl-btn.is-checked span {
+	color: #2a2e33;
+}
+
+.tgl-btn.is-checked .label-off {
+	left: -68dp;
 	opacity: 0.0;
 }
 
-cvar-checkbox .tgl-btn.is-checked .label-on {
-	left: 0px;
+.tgl-btn.is-checked .label-on {
+	left: 0dp;
 	opacity: 1.0;
-}*/
+}
 
 #bindLst {
-display: block;
-/* clearfix, если используете float */
+	display: block;
 }
 
 .bind-section {
@@ -602,7 +800,7 @@ display: block;
 	vertical-align: top;
 	width: 31%; /* без calc(), чтобы RmlUi точно понял ширину */
 	margin-right: 2%;
-	margin-bottom: 24px;
+	margin-bottom: 24dp;
 	box-sizing: border-box;
 }
 
@@ -613,7 +811,9 @@ display: block;
 
 .bind-category {
 	display: block;
-	margin-bottom: 8px;
+	font-family: "Funnel Display";
+	color: #e4e9f0;
+	margin-bottom: 8dp;
 }
 
 .bind-list {
@@ -626,8 +826,9 @@ display: block;
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	padding: 2px 0;
+	padding: 4dp 6dp;
 	cursor: pointer;
+	transition: background-color 0.15s quadratic-out;
 }
 
 .bind-item:hover {
@@ -637,11 +838,12 @@ display: block;
 .bind-label {
 	flex: 1 1 auto;
 	min-width: 0;
+	color: #e4e9f0c0;
 }
 
 .bind-key {
 	flex: 0 0 auto;
-	margin-left: 12px;
+	margin-left: 12dp;
 	text-align: right;
 	color: #89b4fa;
 }
@@ -678,19 +880,19 @@ display: block;
 .keybind-modal-title {
 	margin-top: 0;
 	margin-bottom: 12dp;
-	font-family: "EternalUI Bold";
+	font-family: "Funnel Display";
 	font-size: 22dp;
 	color: #e4e9f0;
 }
 
 .keybind-modal-text {
 	margin: 0 0 6dp 0;
-	color: #b8c0cc;
+	color: #e4e9f0c0;
 }
 
 .keybind-modal-command {
 	margin: 0 0 12dp 0;
-	font-family: "EternalUI Bold";
+	font-family: "Funnel Display";
 	font-size: 18dp;
 	color: #89b4fa;
 }
@@ -698,7 +900,14 @@ display: block;
 .keybind-modal-hint {
 	margin: 0 0 16dp 0;
 	font-size: 12dp;
-	color: #8a929c;
+	color: #e4e9f080;
+}
+
+.keybind-modal-actions {
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+	gap: 12dp;
 }
 
 .keybind-modal-cancel {
@@ -707,8 +916,16 @@ display: block;
 	background-color: #3a3e43;
 	color: #e4e9f0;
 	cursor: pointer;
+	font-family: "Funnel Display";
+	font-size: 20dp;
+	transition: background-color 0.15s quadratic-out, color 0.15s quadratic-out;
 }
 
 .keybind-modal-cancel:hover {
 	background-color: #4a4f55;
+}
+
+.keybind-modal-cancel:active {
+	background-color: #e4e9f0;
+	color: #2a2e33;
 }

@@ -336,17 +336,26 @@ ffi.cdef[[
 
 ]]
 
-local current_engine = (function()
+local function resolve_engine()
+    if type(rocketui_get_engine_api) == "function" then
+        local ptr = rocketui_get_engine_api()
+        if ptr ~= nil then
+            return ffi.cast("cl_enginefunc_t*", ptr)
+        end
+    end
     local ok, api = pcall(function() return ffi.C.GetEngineAPI() end)
-    return ok and api or nil
-end)()
+    if ok and api ~= nil then
+        return api
+    end
+    return nil
+end
 
 local M
 M = {
     cldll_func_t = ffi.typeof("cldll_func_t"),
     cl_enginefunc_t = ffi.typeof("cl_enginefunc_t"),
     cmdalias_t = ffi.typeof("cmdalias_t"),
-    engfuncs = current_engine,
+    engfuncs = resolve_engine(),
     bind_engine = function(ptr)
         return ffi.cast("cl_enginefunc_t*", ptr)
     end,
@@ -354,6 +363,9 @@ M = {
         return ffi.cast("cldll_func_t*", ptr)
     end,
     get_engine = function()
+        if M.engfuncs == nil then
+            M.engfuncs = resolve_engine()
+        end
         return M.engfuncs
     end,
     set_engine = function(ptr)

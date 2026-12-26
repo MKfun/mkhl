@@ -51,6 +51,7 @@ public:
 	// GL calls, must be called while a GL context is current.
 	void EnsureTextures();
 	void FlushPendingTextureDeletes();
+	void SetRemapColors(int topColor, int bottomColor);
 
 	// Draws the model with the current frame and sequence. The caller is
 	// responsible for the projection/model-view matrices.
@@ -69,7 +70,7 @@ private:
 	void Chrome(int *pchrome, int bone, vec3_t normal);
 	void SetupLighting();
 	void SetupModel(int bodypart);
-	void UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pal);
+	void UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pal, unsigned int existingTexId = 0);
 
 	static void *ReadFile(const char *path, long &size);
 	studioseqhdr_t *LoadDemandSequence(const char *path);
@@ -95,6 +96,10 @@ private:
 
 	bool m_texturesUploaded;
 	std::vector<unsigned int> m_pendingTextureDeletes;
+	std::vector<int> m_origTextureOffsets;
+	int m_topColor = -1;
+	int m_bottomColor = -1;
+	bool m_remapDirty = false;
 };
 
 } // namespace modelview

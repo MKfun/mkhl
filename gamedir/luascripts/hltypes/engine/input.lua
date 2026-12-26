@@ -43,12 +43,26 @@ function Input.sendKeyEvent(key, isDown)
     common.get_api().Key_Event(key, isDown and 1 or 0)
 end
 
+local function normalize_binding_result(ptr)
+    local value = common.c_str(ptr)
+    if not value or value == "" or value == "(null)" or value == "<UNKNOWN KEYNUM>" then
+        return nil
+    end
+    return value
+end
+
 --- Looks up key bound to specified command (e.g. "+jump")
 ---@param bindingCommand string
 ---@return string|nil
 function Input.lookupBinding(bindingCommand)
-    local ptr = common.get_api().Key_LookupBinding(tostring(bindingCommand))
-    return common.c_str(ptr)
+    local cmd = tostring(bindingCommand)
+    local api = common.get_api()
+    local value = normalize_binding_result(api.Key_LookupBinding(cmd))
+    -- GoldSrc's Key_LookupBinding strips '+' internally (see input.cpp: binding + 1)
+    if not value and cmd:sub(1, 1) == "+" and #cmd > 1 then
+        value = normalize_binding_result(api.Key_LookupBinding(cmd:sub(2)))
+    end
+    return value
 end
 
 return Input

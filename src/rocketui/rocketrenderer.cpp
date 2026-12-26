@@ -11,8 +11,11 @@
 
 #include "rocket_steam.h"
 #include "rocket_sdl.h"
+#include "FileSystem.h"
 #include "tier0/dbg.h"
 #include "tier0/platform.h"
+#include "tier1/strtools.h"
+#include "tier2/tier2.h"
 #include <steam/steam_api.h>
 
 #pragma push_macro("Assert")
@@ -861,6 +864,140 @@ static Rml::TextureHandle LoadSteamAvatar(Rml::Vector2i& texture_dimensions, con
     return (Rml::TextureHandle)texId;
 }
 
+static void ResolveSprayColor(const char* name, unsigned char& r, unsigned char& g, unsigned char& b)
+{
+    struct SprayColor { const char* name; unsigned char r, g, b; };
+    static const SprayColor kColors[] = {
+        { "Orange", 255, 120, 24 },
+        { "Yellow", 225, 180, 24 },
+        { "Blue",   0,   60,  255 },
+        { "Ltblue", 0,   167, 255 },
+        { "Green",  0,   167, 0 },
+        { "Red",    255, 43,  0 },
+        { "Brown",  123, 73,  0 },
+        { "Ltgray", 100, 100, 100 },
+        { "Dkgray", 36,  36,  36 },
+    };
+
+    if (name && name[0])
+    {
+        for (size_t i = 0; i < sizeof(kColors) / sizeof(kColors[0]); ++i)
+        {
+            if (V_stricmp(name, kColors[i].name) == 0)
+            {
+                r = kColors[i].r;
+                g = kColors[i].g;
+                b = kColors[i].b;
+                return;
+            }
+        }
+    }
+
+    r = 255;
+    g = 120;
+    b = 24;
+}
+
+static Rml::TextureHandle LoadSprayTexture(RocketRender& renderer, Rml::Vector2i& texture_dimensions, const Rml::String& source)
+{
+    if (!g_pFullFileSystem)
+        return 0;
+
+    // URI format: spray://<color>/<logo_name>
+    const Rml::String rest = source.substr(8);
+    const size_t slash = rest.find('/');
+    if (slash == Rml::String::npos)
+        return 0;
+
+    const Rml::String color_name = rest.substr(0, slash);
+    const Rml::String logo_name = rest.substr(slash + 1);
+    if (logo_name.empty() ||
+        logo_name.find("..") != Rml::String::npos ||
+        logo_name.find('/') != Rml::String::npos ||
+        logo_name.find('\\') != Rml::String::npos)
+    {
+        return 0;
+    }
+
+    const Rml::String path = "logos/" + logo_name + ".bmp";
+    FileHandle_t file = g_pFullFileSystem->Open(path.c_str(), "rb", "GAME");
+    if (file == FILESYSTEM_INVALID_HANDLE)
+        return 0;
+
+    const int file_size = g_pFullFileSystem->Size(file);
+    if (file_size <= 0)
+    {
+        g_pFullFileSystem->Close(file);
+        return 0;
+    }
+
+    std::vector<unsigned char> buffer((size_t)file_size);
+    const int bytes_read = g_pFullFileSystem->Read(buffer.data(), file_size, file);
+    g_pFullFileSystem->Close(file);
+    if (bytes_read != file_size)
+        return 0;
+
+    int width = 0, height = 0, channels = 0;
+    stbi_uc* pixels = stbi_load_from_memory(buffer.data(), file_size, &width, &height, &channels, 4);
+    if (!pixels || width <= 0 || height <= 0)
+    {
+        if (pixels)
+            stbi_image_free(pixels);
+        return 0;
+    }
+
+    const size_t count = (size_t)width * (size_t)height;
+    bool monochrome = true;
+    for (size_t i = 0; i < count; ++i)
+    {
+        const unsigned char* p = pixels + i * 4;
+        const unsigned char mx = std::max(p[0], std::max(p[1], p[2]));
+        const unsigned char mn = std::min(p[0], std::min(p[1], p[2]));
+        if (mx - mn > 4)
+        {
+            monochrome = false;
+            break;
+        }
+    }
+
+    unsigned char cr = 255, cg = 120, cb = 24;
+    if (monochrome)
+        ResolveSprayColor(color_name.c_str(), cr, cg, cb);
+
+    for (size_t i = 0; i < count; ++i)
+    {
+        unsigned char* p = pixels + i * 4;
+        const unsigned char intensity = std::max(p[0], std::max(p[1], p[2]));
+        if (monochrome)
+        {
+            p[0] = cr;
+            p[1] = cg;
+            p[2] = cb;
+            p[3] = intensity;
+        }
+        else
+        {
+            if (intensity <= 8)
+                p[3] = 0;
+            else if (intensity < 24)
+                p[3] = (unsigned char)(((intensity - 8) * 255) / 16);
+            else
+                p[3] = 255;
+        }
+    }
+
+    texture_dimensions.x = width;
+    texture_dimensions.y = height;
+
+    PremultiplyAlpha(pixels, width, height);
+
+    Rml::TextureHandle result = renderer.GenerateTexture(
+        Rml::Span<const Rml::byte>(pixels, count * 4), texture_dimensions);
+
+    stbi_image_free(pixels);
+    return result;
+}
+
 Rml::TextureHandle RocketRender::LoadTexture(Rml::Vector2i& texture_dimensions, const Rml::String& source)
 {
     if (!EnsureGL())
@@ -872,6 +1009,11 @@ Rml::TextureHandle RocketRender::LoadTexture(Rml::Vector2i& texture_dimensions, 
     if (source.rfind("steamavatar://", 0) == 0)
     {
         return LoadSteamAvatar(texture_dimensions, source);
+    }
+
+    if (source.rfind("spray://", 0) == 0)
+    {
+        return LoadSprayTexture(*this, texture_dimensions, source);
     }
 
     Rml::FileInterface* file_interface = Rml::GetFileInterface();

@@ -211,6 +211,126 @@ std::string ReplaceFileSuffix(const std::string &path, const std::string &suffix
 	return path + suffix;
 }
 
+int ClampHue(int color)
+{
+	if (color < 0)
+		return -1;
+	if (color > 255)
+		return 255;
+	return color;
+}
+
+void PaletteHueReplace(byte *palRgb, int newHue, int startIdx, int endIdx)
+{
+	if (!palRgb || newHue < 0 || startIdx > endIdx)
+		return;
+
+	const float hue = static_cast<float>(newHue) * (360.0f / 255.0f);
+	for (int i = startIdx; i <= endIdx; ++i)
+	{
+		float r = palRgb[i * 3 + 0];
+		float g = palRgb[i * 3 + 1];
+		float b = palRgb[i * 3 + 2];
+
+		const float maxcol = std::max(r, std::max(g, b)) / 255.0f;
+		const float mincol = std::min(r, std::min(g, b)) / 255.0f;
+
+		const float val = maxcol;
+		const float sat = (maxcol > 0.0f) ? ((maxcol - mincol) / maxcol) : 0.0f;
+		const float baseMin = val * (1.0f - sat);
+
+		if (hue <= 120.0f)
+		{
+			b = baseMin;
+			if (hue < 60.0f)
+			{
+				r = val;
+				g = baseMin + hue * (val - baseMin) / (120.0f - hue);
+			}
+			else
+			{
+				g = val;
+				r = baseMin + (120.0f - hue) * (val - baseMin) / hue;
+			}
+		}
+		else if (hue <= 240.0f)
+		{
+			r = baseMin;
+			if (hue < 180.0f)
+			{
+				g = val;
+				b = baseMin + (hue - 120.0f) * (val - baseMin) / (240.0f - hue);
+			}
+			else
+			{
+				b = val;
+				g = baseMin + (240.0f - hue) * (val - baseMin) / (hue - 120.0f);
+			}
+		}
+		else
+		{
+			g = baseMin;
+			if (hue < 300.0f)
+			{
+				b = val;
+				r = baseMin + (hue - 240.0f) * (val - baseMin) / (360.0f - hue);
+			}
+			else
+			{
+				r = val;
+				b = baseMin + (360.0f - hue) * (val - baseMin) / (hue - 240.0f);
+			}
+		}
+
+		palRgb[i * 3 + 0] = static_cast<byte>(std::max(0.0f, std::min(255.0f, r * 255.0f)));
+		palRgb[i * 3 + 1] = static_cast<byte>(std::max(0.0f, std::min(255.0f, g * 255.0f)));
+		palRgb[i * 3 + 2] = static_cast<byte>(std::max(0.0f, std::min(255.0f, b * 255.0f)));
+	}
+}
+
+bool IsRemappableTexture(const char *name, int &topStart, int &topEnd, int &botStart, int &botEnd)
+{
+	if (!name || !name[0])
+		return false;
+
+	if (V_strnicmp(name, "DM_Base", 7) == 0)
+	{
+		topStart = 192;
+		topEnd = 223;
+		botStart = 160;
+		botEnd = 191;
+		return true;
+	}
+
+	if (V_strnicmp(name, "Remap", 5) == 0)
+	{
+		int low = 0, mid = 0, high = 0;
+		const char *underscore = strchr(name, '_');
+		if (underscore)
+		{
+			int count = sscanf(underscore + 1, "%d_%d_%d", &low, &mid, &high);
+			if (count == 3)
+			{
+				topStart = std::max(0, std::min(255, low));
+				topEnd = std::max(0, std::min(255, mid));
+				botStart = std::max(0, std::min(255, mid + 1));
+				botEnd = std::max(0, std::min(255, high));
+				return true;
+			}
+			if (count == 2)
+			{
+				topStart = std::max(0, std::min(255, low));
+				topEnd = std::max(0, std::min(255, mid));
+				botStart = -1;
+				botEnd = -2;
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
 } // namespace
 
 StudioModel::StudioModel()
@@ -342,6 +462,16 @@ bool StudioModel::Load(const char *modelName)
 		SetController(i, 0.0f);
 	SetMouth(0.0f);
 
+	m_origTextureOffsets.clear();
+	if (m_ptexturehdr && m_ptexturehdr->textureindex != 0 && m_ptexturehdr->numtextures > 0)
+	{
+		mstudiotexture_t *ptexture = (mstudiotexture_t *)((byte *)m_ptexturehdr + m_ptexturehdr->textureindex);
+		m_origTextureOffsets.reserve((size_t)m_ptexturehdr->numtextures);
+		for (int i = 0; i < m_ptexturehdr->numtextures; i++)
+			m_origTextureOffsets.push_back(ptexture[i].index);
+	}
+	m_remapDirty = (m_topColor >= 0 || m_bottomColor >= 0);
+
 	return true;
 }
 
@@ -380,6 +510,19 @@ void StudioModel::Unload()
 	m_pmodel = nullptr;
 	m_sequence = 0;
 	m_frame = 0.0f;
+	m_origTextureOffsets.clear();
+}
+
+void StudioModel::SetRemapColors(int topColor, int bottomColor)
+{
+	const int clampedTop = ClampHue(topColor);
+	const int clampedBottom = ClampHue(bottomColor);
+	if (clampedTop == m_topColor && clampedBottom == m_bottomColor)
+		return;
+
+	m_topColor = clampedTop;
+	m_bottomColor = clampedBottom;
+	m_remapDirty = true;
 }
 
 void StudioModel::FlushPendingTextureDeletes()
@@ -391,10 +534,24 @@ void StudioModel::FlushPendingTextureDeletes()
 	m_pendingTextureDeletes.clear();
 }
 
-void StudioModel::UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pal)
+void StudioModel::UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pal, unsigned int existingTexId)
 {
 	if (!ptexture || !data || !pal || ptexture->width <= 0 || ptexture->height <= 0)
 		return;
+
+	byte remappedPal[768];
+	memcpy(remappedPal, pal, sizeof(remappedPal));
+	if (m_topColor >= 0 || m_bottomColor >= 0)
+	{
+		int topStart = 0, topEnd = -1, botStart = 0, botEnd = -1;
+		if (IsRemappableTexture(ptexture->name, topStart, topEnd, botStart, botEnd))
+		{
+			if (m_topColor >= 0 && topStart <= topEnd)
+				PaletteHueReplace(remappedPal, m_topColor, topStart, topEnd);
+			if (m_bottomColor >= 0 && botStart <= botEnd)
+				PaletteHueReplace(remappedPal, m_bottomColor, botStart, botEnd);
+		}
+	}
 
 	int outwidth = 1;
 	while (outwidth < ptexture->width)
@@ -432,10 +589,10 @@ void StudioModel::UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pa
 	{
 		for (int j = 0; j < outwidth; j++, out += 4)
 		{
-			const byte *pix1 = &pal[data[row1[i] + col1[j]] * 3];
-			const byte *pix2 = &pal[data[row1[i] + col2[j]] * 3];
-			const byte *pix3 = &pal[data[row2[i] + col1[j]] * 3];
-			const byte *pix4 = &pal[data[row2[i] + col2[j]] * 3];
+			const byte *pix1 = &remappedPal[data[row1[i] + col1[j]] * 3];
+			const byte *pix2 = &remappedPal[data[row1[i] + col2[j]] * 3];
+			const byte *pix3 = &remappedPal[data[row2[i] + col1[j]] * 3];
+			const byte *pix4 = &remappedPal[data[row2[i] + col2[j]] * 3];
 
 			out[0] = (pix1[0] + pix2[0] + pix3[0] + pix4[0]) >> 2;
 			out[1] = (pix1[1] + pix2[1] + pix3[1] + pix4[1]) >> 2;
@@ -444,8 +601,9 @@ void StudioModel::UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pa
 		}
 	}
 
-	GLuint textureId = 0;
-	glGenTextures(1, &textureId);
+	GLuint textureId = (GLuint)existingTexId;
+	if (textureId == 0)
+		glGenTextures(1, &textureId);
 	glBindTexture(GL_TEXTURE_2D, textureId);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, outwidth, outheight, 0, GL_RGBA, GL_UNSIGNED_BYTE, tex);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -460,10 +618,15 @@ void StudioModel::UploadTexture(mstudiotexture_t *ptexture, byte *data, byte *pa
 
 void StudioModel::EnsureTextures()
 {
-	if (m_texturesUploaded || !m_ptexturehdr)
+	if (!m_ptexturehdr)
 		return;
 
+	if (m_texturesUploaded && !m_remapDirty)
+		return;
+
+	const bool firstUpload = !m_texturesUploaded;
 	m_texturesUploaded = true;
+	m_remapDirty = false;
 
 	if (m_ptexturehdr->textureindex == 0 || m_ptexturehdr->numtextures <= 0)
 		return;
@@ -473,7 +636,19 @@ void StudioModel::EnsureTextures()
 
 	for (int i = 0; i < m_ptexturehdr->numtextures; i++)
 	{
-		UploadTexture(&ptexture[i], pin + ptexture[i].index, pin + ptexture[i].width * ptexture[i].height + ptexture[i].index);
+		if (i >= (int)m_origTextureOffsets.size())
+			break;
+
+		const int origOffset = m_origTextureOffsets[i];
+		if (!firstUpload)
+		{
+			int topStart = 0, topEnd = -1, botStart = 0, botEnd = -1;
+			if (!IsRemappableTexture(ptexture[i].name, topStart, topEnd, botStart, botEnd))
+				continue;
+		}
+
+		const unsigned int existingTexId = firstUpload ? 0u : (unsigned int)ptexture[i].index;
+		UploadTexture(&ptexture[i], pin + origOffset, pin + ptexture[i].width * ptexture[i].height + origOffset, existingTexId);
 	}
 }
 

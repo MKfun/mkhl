@@ -43,20 +43,26 @@ local function get_game_directory()
     return nil
 end
 
--- The engine resolves gfx/shell/kb_act.lst through its search paths, io.open
--- only sees the process working directory. Try the active mod first (so mods
--- can override the list), then the stock Valve directory and a bare relative
--- path for engines that chdir into the mod folder.
-local function read_file_to_buffer()
+-- The engine resolves gfx/shell/* through its search paths, io.open
+-- only sees the process working directory. Prefer rocketui_read_file (which
+-- uses g_pFullFileSystem), then fall back to direct file reads.
+local function read_game_file(rel_path)
+    if type(rocketui_read_file) == "function" then
+        local ok, content = pcall(rocketui_read_file, rel_path)
+        if ok and content then
+            return content
+        end
+    end
+
     local candidates = {}
 
     local game_dir = get_game_directory()
     if game_dir then
-        table.insert(candidates, game_dir .. "/gfx/shell/kb_act.lst")
+        table.insert(candidates, game_dir .. "/" .. rel_path)
     end
 
-    table.insert(candidates, "valve/gfx/shell/kb_act.lst")
-    table.insert(candidates, "gfx/shell/kb_act.lst")
+    table.insert(candidates, "valve/" .. rel_path)
+    table.insert(candidates, rel_path)
 
     for _, path in ipairs(candidates) do
         local content = read_path(path)
@@ -66,6 +72,10 @@ local function read_file_to_buffer()
     end
 
     return nil
+end
+
+local function read_file_to_buffer()
+    return read_game_file("gfx/shell/kb_act.lst")
 end
 
 -- COM_ParseFile-style tokenizer: tokens may be quoted (and then contain
@@ -175,6 +185,12 @@ do
         map(ki.BACK, "BACKSPACE")
         map(ki.CAPITAL, "CAPSLOCK")
         map(ki.PAUSE, "PAUSE")
+        map(ki.LSHIFT, "SHIFT")
+        map(ki.RSHIFT, "SHIFT")
+        map(ki.LCONTROL, "CTRL")
+        map(ki.RCONTROL, "CTRL")
+        map(ki.LMENU, "ALT")
+        map(ki.RMENU, "ALT")
         map(ki.INSERT, "INS")
         map(ki.DELETE, "DEL")
         map(ki.HOME, "HOME")
@@ -226,7 +242,7 @@ local function lookup_binding(command)
     end
 
     local ok, value = pcall(input.lookupBinding, command)
-    if ok and value and value ~= "" and value ~= "(null)" then
+    if ok and value and value ~= "" and value ~= "(null)" and value ~= "<UNKNOWN KEYNUM>" then
         return value
     end
 
@@ -367,6 +383,41 @@ function cancel_rebind(document)
     hide_modal(document)
 end
 
+local function apply_bind(document, key_name)
+    local command = pending_command
+    local element = pending_element
+
+    if cmd and command then
+        local old_key = lookup_binding(command)
+        if old_key then
+            pcall(cmd.client, string.format('unbind "%s"\n', old_key))
+        end
+        pcall(cmd.client, string.format('bind "%s" "%s"\n', key_name, command))
+    end
+
+    hide_modal(document)
+
+    if document then
+        clear_key_elsewhere(document, key_name)
+        set_item_key(element, key_name)
+    end
+end
+
+function clear_rebind(document)
+    local command = pending_command
+    local element = pending_element
+
+    if cmd and command then
+        local old_key = lookup_binding(command)
+        if old_key then
+            pcall(cmd.client, string.format('unbind "%s"\n', old_key))
+        end
+    end
+
+    hide_modal(document)
+    set_item_key(element, "Unbound")
+end
+
 function on_keybind_keydown(event, document)
     if not pending_command then
         return
@@ -385,30 +436,107 @@ function on_keybind_keydown(event, document)
 
     local key_name = key_names[key_id]
     if not key_name then
-        -- Modifier-only or unsupported key: keep waiting.
+        -- Unsupported key: keep waiting.
         return
     end
 
-    local command = pending_command
-    local element = pending_element
+    apply_bind(document, key_name)
+end
 
-    if cmd then
-        local old_key = lookup_binding(command)
-        if old_key then
-            pcall(cmd.client, string.format('unbind "%s"', old_key))
-        end
-        pcall(cmd.client, string.format('bind "%s" "%s"', key_name, command))
+local mouse_button_names = {
+    [0] = "MOUSE1",
+    [1] = "MOUSE2",
+    [2] = "MOUSE3",
+    [3] = "MOUSE4",
+    [4] = "MOUSE5",
+}
+
+function on_keybind_mousedown(event, document)
+    if not pending_command then
+        return
     end
 
-    hide_modal(document)
+    event:StopPropagation()
+    event:StopImmediatePropagation()
 
-    if document then
-        clear_key_elsewhere(document, key_name)
-        set_item_key(element, key_name)
+    local btn = event.parameters and event.parameters.button
+    local key_name = mouse_button_names[btn]
+    if key_name then
+        apply_bind(document, key_name)
+    end
+end
+
+function on_keybind_mousescroll(event, document)
+    if not pending_command then
+        return
+    end
+
+    event:StopPropagation()
+    event:StopImmediatePropagation()
+
+    local dy = event.parameters and event.parameters.wheel_delta_y
+    if dy and dy < 0 then
+        apply_bind(document, "MWHEELUP")
+    elseif dy and dy > 0 then
+        apply_bind(document, "MWHEELDOWN")
+    end
+end
+
+function restore_default_binds(document)
+    local text = read_game_file("gfx/shell/kb_def.lst")
+    if not text then
+        return
+    end
+
+    local defaults = {}
+    local by_command = {}
+    for line in text:gmatch("[^\r\n]+") do
+        local trimmed = line:match("^%s*(.-)%s*$")
+        if trimmed ~= "" and not trimmed:match("^//") then
+            local key, command = parse_line(trimmed)
+            if key and command then
+                table.insert(defaults, { key = key, command = command })
+                if not by_command[command] then
+                    by_command[command] = key
+                end
+            end
+        end
+    end
+
+    if #defaults == 0 then
+        return
+    end
+
+    if cmd then
+        pcall(cmd.client, "unbindall\n")
+        for _, entry in ipairs(defaults) do
+            pcall(cmd.client, string.format('bind "%s" "%s"\n', entry.key, entry.command))
+        end
+        pcall(cmd.client, "exec userconfig.cfg\n")
+    end
+
+    if not document then
+        return
+    end
+
+    local lst = document:GetElementById("bindLst")
+    if not lst then
+        return
+    end
+
+    local items = lst:GetElementsByTagName("li")
+    for i = 1, #items do
+        local item = items[i]
+        local command = item:GetAttribute("data-command")
+        set_item_key(item, (command and by_command[command]) or "Unbound")
     end
 end
 
 function populate_binds(document)
+    if not document then
+        return
+    end
+
     -- Reloading the document invalidates any element references kept by an
     -- open rebind prompt, so drop the pending state and close the prompt.
     pending_command = nil

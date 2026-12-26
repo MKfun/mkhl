@@ -9,6 +9,7 @@
 // Module-local copy. rocketui.so is built with hidden visibility, so this does
 // not collide with the client's gEngfuncs on ELF platforms.
 cl_enginefunc_t gEngfuncs;
+static bool s_bHasEngineFuncs = false;
 
 void RocketUI_SetEngineFuncs(const cl_enginefunc_t *pEngFuncs)
 {
@@ -16,4 +17,10 @@ void RocketUI_SetEngineFuncs(const cl_enginefunc_t *pEngFuncs)
 		return;
 
 	memcpy(&gEngfuncs, pEngFuncs, sizeof(gEngfuncs));
+	s_bHasEngineFuncs = true;
+}
+
+bool RocketUI_HasEngineFuncs()
+{
+	return s_bHasEngineFuncs;
 }

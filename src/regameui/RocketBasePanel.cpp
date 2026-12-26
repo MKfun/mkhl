@@ -578,7 +578,7 @@ void CRocketBasePanel::OnMouseWheeled(int delta)
 	int px, py;
 	vgui2::input()->GetCursorPos(px, py);
 	ctx->ProcessMouseMove(px, py, GetRmlModifiers());
-	ctx->ProcessMouseWheel(delta, GetRmlModifiers());
+	ctx->ProcessMouseWheel((float)-delta, GetRmlModifiers());
 }
 
 void CRocketBasePanel::OnKeyCodePressed(vgui2::KeyCode code)
@@ -611,11 +611,35 @@ void CRocketBasePanel::OnKeyCodeTyped(vgui2::KeyCode code)
 	bool shift = vgui2::input()->IsKeyDown(vgui2::KEY_LSHIFT) || vgui2::input()->IsKeyDown(vgui2::KEY_RSHIFT);
 	char c = 0;
 	if (code >= vgui2::KEY_0 && code <= vgui2::KEY_9)
-		c = "0123456789"[code - vgui2::KEY_0];
+		c = (shift ? ")!@#$%^&*(" : "0123456789")[code - vgui2::KEY_0];
 	else if (code >= vgui2::KEY_A && code <= vgui2::KEY_Z)
 		c = (shift ? 'A' : 'a') + (code - vgui2::KEY_A);
-	else if (code == vgui2::KEY_SPACE)
-		c = ' ';
+	else if (code >= vgui2::KEY_PAD_0 && code <= vgui2::KEY_PAD_9)
+		c = '0' + (code - vgui2::KEY_PAD_0);
+	else
+	{
+		switch (code)
+		{
+		case vgui2::KEY_SPACE: c = ' '; break;
+		case vgui2::KEY_MINUS: c = shift ? '_' : '-'; break;
+		case vgui2::KEY_EQUAL: c = shift ? '+' : '='; break;
+		case vgui2::KEY_LBRACKET: c = shift ? '{' : '['; break;
+		case vgui2::KEY_RBRACKET: c = shift ? '}' : ']'; break;
+		case vgui2::KEY_SEMICOLON: c = shift ? ':' : ';'; break;
+		case vgui2::KEY_APOSTROPHE: c = shift ? '"' : '\''; break;
+		case vgui2::KEY_BACKQUOTE: c = shift ? '~' : '`'; break;
+		case vgui2::KEY_COMMA: c = shift ? '<' : ','; break;
+		case vgui2::KEY_PERIOD: c = shift ? '>' : '.'; break;
+		case vgui2::KEY_SLASH: c = shift ? '?' : '/'; break;
+		case vgui2::KEY_BACKSLASH: c = shift ? '|' : '\\'; break;
+		case vgui2::KEY_PAD_DECIMAL: c = '.'; break;
+		case vgui2::KEY_PAD_MINUS: c = '-'; break;
+		case vgui2::KEY_PAD_PLUS: c = '+'; break;
+		case vgui2::KEY_PAD_DIVIDE: c = '/'; break;
+		case vgui2::KEY_PAD_MULTIPLY: c = '*'; break;
+		default: break;
+		}
+	}
 
 	if (c)
 	{

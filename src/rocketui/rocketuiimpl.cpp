@@ -1,6 +1,7 @@
 #include "rocketuiimpl.h"
 
 #include "FileSystem.h"
+#include "IGameUIFuncs.h"
 #include "KeyValues.h"
 #include "RmlUi/Lua/Lua.h"
 #include "rocket_sdl.h"
@@ -33,6 +34,12 @@
 #pragma pop_macro("Assert")
 
 #include <lua.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <set>
+#include <string>
 
 #include "keydefs.h"
 #include "rocketkeys.h"
@@ -220,6 +227,11 @@ namespace
 {
 int Lua_RocketUICommand(lua_State *L);
 int Lua_Localize(lua_State *L);
+int Lua_GetEngineAPI(lua_State *L);
+int Lua_GetVideoInfo(lua_State *L);
+int Lua_ReadFile(lua_State *L);
+int Lua_FindFiles(lua_State *L);
+int Lua_FileExists(lua_State *L);
 }
 
 bool RocketUIImpl::Init(const RocketUIInit_t *init)
@@ -232,6 +244,20 @@ bool RocketUIImpl::Init(const RocketUIInit_t *init)
 
 	if (init->engineFuncs)
 		RocketUI_SetEngineFuncs(init->engineFuncs);
+
+	if (!m_pGameUIFuncs && init->factories && init->factoryCount > 0)
+	{
+		for (int i = 0; i < init->factoryCount; ++i)
+		{
+			if (!init->factories[i])
+				continue;
+			if (void *iface = init->factories[i](IGAMEUIFUNCS_NAME, nullptr))
+			{
+				m_pGameUIFuncs = static_cast<IGameUIFuncs *>(iface);
+				break;
+			}
+		}
+	}
 
 	int width = init->screenWidth;
 	int height = init->screenHeight;
@@ -309,6 +335,14 @@ bool RocketUIImpl::Init(const RocketUIInit_t *init)
 
 	// Documents can resolve VGUI localisation tokens with Localize('#Token').
 	lua_register(m_luaState, "Localize", Lua_Localize);
+
+	// Expose gEngfuncs directly to LuaJIT FFI (hltypes.APIProxy) so scripts
+	// do not depend on RTLD_GLOBAL symbol visibility across modules.
+	lua_register(m_luaState, "rocketui_get_engine_api", Lua_GetEngineAPI);
+	lua_register(m_luaState, "rocketui_get_video_info", Lua_GetVideoInfo);
+	lua_register(m_luaState, "rocketui_read_file", Lua_ReadFile);
+	lua_register(m_luaState, "rocketui_find_files", Lua_FindFiles);
+	lua_register(m_luaState, "rocketui_file_exists", Lua_FileExists);
 
 	if (!LoadFonts())
 		Warning("[RocketUI] Failed to load fonts.\n");
@@ -445,9 +479,54 @@ bool RocketUIImpl::ReloadDocuments()
 
 	for (int i = 0; i < copyOfPairs.Count(); i++)
 	{
-		documentReloadFuncs *documentPair = copyOfPairs[i];
-		documentPair->UnloadDocument();
-		documentPair->LoadDocument();
+		copyOfPairs[i]->UnloadDocument();
+	}
+
+	// Flush unloaded documents before clearing caches and reloading.
+	if (m_ctxHud)
+		m_ctxHud->Update();
+	if (m_ctxMenu)
+		m_ctxMenu->Update();
+
+	Rml::Factory::ClearStyleSheetCache();
+	Rml::Factory::ClearTemplateCache();
+
+	// Drop gameui.* modules from package.loaded so edited menu scripts reload,
+	// while keeping hltypes.* engine bindings intact.
+	if (m_luaState)
+	{
+		int top = lua_gettop(m_luaState);
+		lua_getglobal(m_luaState, "package");
+		if (lua_istable(m_luaState, -1))
+		{
+			lua_getfield(m_luaState, -1, "loaded");
+			if (lua_istable(m_luaState, -1))
+			{
+				std::vector<std::string> toRemove;
+				lua_pushnil(m_luaState);
+				while (lua_next(m_luaState, -2) != 0)
+				{
+					if (lua_type(m_luaState, -2) == LUA_TSTRING)
+					{
+						const char *key = lua_tostring(m_luaState, -2);
+						if (key && strncmp(key, "gameui.", 7) == 0)
+							toRemove.emplace_back(key);
+					}
+					lua_pop(m_luaState, 1);
+				}
+				for (const std::string &key : toRemove)
+				{
+					lua_pushnil(m_luaState);
+					lua_setfield(m_luaState, -2, key.c_str());
+				}
+			}
+		}
+		lua_settop(m_luaState, top);
+	}
+
+	for (int i = 0; i < copyOfPairs.Count(); i++)
+	{
+		copyOfPairs[i]->LoadDocument();
 	}
 
 	return true;
@@ -881,6 +960,153 @@ int Lua_Localize(lua_State *L)
 	char utf8[4096] = {0};
 	Q_UnicodeToUTF8(localized, utf8, sizeof(utf8));
 	lua_pushstring(L, utf8);
+	return 1;
+}
+
+int Lua_GetEngineAPI(lua_State *L)
+{
+	if (!RocketUI_HasEngineFuncs())
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_pushlightuserdata(L, &gEngfuncs);
+	return 1;
+}
+
+int Lua_GetVideoInfo(lua_State *L)
+{
+	IGameUIFuncs *funcs = RocketUIImpl::m_Instance.GetGameUIFuncs();
+	if (!funcs)
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+
+	int width = 0;
+	int height = 0;
+	int bpp = 0;
+	funcs->GetCurrentVideoMode(&width, &height, &bpp);
+
+	char renderer[128] = {0};
+	int windowed = 0;
+	int hdmodels = 0;
+	int addons = 0;
+	int vidlevel = 0;
+	funcs->GetCurrentRenderer(renderer, sizeof(renderer), &windowed, &hdmodels, &addons, &vidlevel);
+
+	for (char *p = renderer; *p; ++p)
+		*p = static_cast<char>(std::tolower(static_cast<unsigned char>(*p)));
+
+	vmode_t *modes = nullptr;
+	int modeCount = 0;
+	funcs->GetVideoModes(&modes, &modeCount);
+
+	lua_createtable(L, 0, 9);
+
+	lua_pushinteger(L, width);
+	lua_setfield(L, -2, "width");
+
+	lua_pushinteger(L, height);
+	lua_setfield(L, -2, "height");
+
+	lua_pushinteger(L, bpp);
+	lua_setfield(L, -2, "bpp");
+
+	lua_pushstring(L, renderer);
+	lua_setfield(L, -2, "renderer");
+
+	lua_pushboolean(L, windowed != 0);
+	lua_setfield(L, -2, "windowed");
+
+	lua_pushboolean(L, hdmodels != 0);
+	lua_setfield(L, -2, "hdmodels");
+
+	lua_pushboolean(L, addons != 0);
+	lua_setfield(L, -2, "addons");
+
+	lua_pushinteger(L, vidlevel);
+	lua_setfield(L, -2, "vidlevel");
+
+	lua_createtable(L, modeCount > 0 ? modeCount : 0, 0);
+	if (modes && modeCount > 0)
+	{
+		for (int i = 0; i < modeCount; ++i)
+		{
+			lua_createtable(L, 0, 3);
+			lua_pushinteger(L, modes[i].iWidth);
+			lua_setfield(L, -2, "width");
+			lua_pushinteger(L, modes[i].iHeight);
+			lua_setfield(L, -2, "height");
+			lua_pushinteger(L, modes[i].iBPP);
+			lua_setfield(L, -2, "bpp");
+			lua_rawseti(L, -2, i + 1);
+		}
+	}
+	lua_setfield(L, -2, "modes");
+
+	return 1;
+}
+
+int Lua_ReadFile(lua_State *L)
+{
+	const char *path = luaL_checkstring(L, 1);
+	const char *pathID = lua_isnoneornil(L, 2) ? "GAME" : luaL_checkstring(L, 2);
+
+	char *data = nullptr;
+	int size = 0;
+	if (!RocketLua::ReadFile(path, pathID, &data, &size))
+	{
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_pushlstring(L, data, static_cast<size_t>(size));
+	free(data);
+	return 1;
+}
+
+int Lua_FindFiles(lua_State *L)
+{
+	const char *pattern = luaL_checkstring(L, 1);
+	const char *pathID = lua_isnoneornil(L, 2) ? "GAME" : luaL_checkstring(L, 2);
+
+	lua_newtable(L);
+	if (!g_pFullFileSystem || !pattern || !pattern[0])
+		return 1;
+
+	std::set<std::string> seen;
+	int index = 1;
+
+	FileFindHandle_t fh = -1;
+	const char *entry = g_pFullFileSystem->FindFirst(pattern, &fh, pathID);
+	while (entry)
+	{
+		if (entry[0] && strcmp(entry, ".") != 0 && strcmp(entry, "..") != 0)
+		{
+			std::string lower(entry);
+			std::transform(lower.begin(), lower.end(), lower.begin(),
+			    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			if (seen.insert(lower).second)
+			{
+				lua_pushstring(L, entry);
+				lua_rawseti(L, -2, index++);
+			}
+		}
+		entry = g_pFullFileSystem->FindNext(fh);
+	}
+	if (fh != -1)
+		g_pFullFileSystem->FindClose(fh);
+
+	return 1;
+}
+
+int Lua_FileExists(lua_State *L)
+{
+	const char *path = luaL_checkstring(L, 1);
+	bool exists = g_pFullFileSystem && path && path[0] && g_pFullFileSystem->FileExists(path);
+	lua_pushboolean(L, exists ? 1 : 0);
 	return 1;
 }
 } // namespace
